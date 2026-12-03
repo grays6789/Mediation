@@ -1,0 +1,11 @@
+{
+  "appId": "com.grays6789.heartwood",
+  "appName": "Heartwood",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ECEFE8",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

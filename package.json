@@ -1,0 +1,28 @@
+{
+  "name": "heartwood",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Heartwood: guided Buddhist meditation, packaged as an iPhone app with Capacitor.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "ios:setup": "npx cap add ios && node tools/configure-ios.mjs && npx @capacitor/assets generate --ios && npx cap sync ios",
+    "ios:configure": "node tools/configure-ios.mjs",
+    "sync": "npx cap sync ios",
+    "open": "npx cap open ios",
+    "narration:samples": "node tools/make-narration.mjs --samples",
+    "narration": "node tools/make-narration.mjs",
+    "serve": "npx --yes http-server www -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/ios": "^8.5.0",
+    "@capacitor/preferences": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.5.0"
+  }
+}

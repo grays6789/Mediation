@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.env
+.narration-cache/
+narration-samples/
+ios/App/App/public/
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+*.xcuserstate
+xcuserdata/

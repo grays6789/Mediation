@@ -16,7 +16,8 @@ The app is a single web page (`www/index.html`) packaged as a native iOS app wit
 | `tools/configure-ios.mjs` | Applies Heartwood's iOS settings after `npx cap add ios` |
 | `assets/` | Icon and splash sources; `npx @capacitor/assets generate --ios` makes every size from them |
 | `capacitor.config.json` | App ID, name and web-view settings |
-| `docs/` | App Store guide, privacy policy, support page, screenshots. Published with GitHub Pages. |
+| `docs/` | App Store guide, privacy policy, support page, screenshots |
+| `.github/workflows/pages.yml` | Publishes the web version and the privacy and support pages to https://grays6789.github.io/Mediation/ |
 
 ## Everyday commands
 

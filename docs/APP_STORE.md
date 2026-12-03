@@ -107,7 +107,7 @@ Before each new upload, raise the build number (App target → General → Build
 **Support URL:** `https://grays6789.github.io/Mediation/support.html`
 **Privacy Policy URL:** `https://grays6789.github.io/Mediation/privacy.html`
 
-To make those two URLs work: on GitHub, open the repo's **Settings → Pages**, set Source to **Deploy from a branch**, Branch **main**, folder **/docs**, and save. The repo is public, which Pages needs on a free account.
+To make those two URLs work: on GitHub, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` then publishes on every push: the app at `https://grays6789.github.io/Mediation/`, with the privacy and support pages next to it. The repo is public, which Pages needs on a free account.
 
 **Screenshots:** upload the five in `docs/screenshots/` to the **6.9" Display** slot. They're 1320 × 2868, the size Apple requires, and Apple scales them for smaller iPhones. Re-take them on your phone later if you want the real status bar.
 

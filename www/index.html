@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A0F13">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <script src="audio/index.js"></script>
 <title>Heartwood Meditation</title>
 <style>
@@ -163,9 +165,21 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
 .pdone textarea{background:#141B21;border-color:rgba(236,231,219,.22);color:#ECE7DB;min-height:120px}
 .pdone .sp{flex:1}
 @media (prefers-reduced-motion:reduce){.sun{animation:none}.sun,.dawn,.ptext,.talk p{transition:none}}
+/* Loading screen: shown until the app has drawn its first screen. */
+#boot{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .6s ease}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .bmark{position:relative;width:96px;height:96px;border-radius:24px;overflow:hidden;background:linear-gradient(#141A2C 0%,#3E2C47 45%,#A9553A 66%,#E7A35C 70%,#0A0F13 70%);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#boot .bmark::before{content:"";position:absolute;left:50%;top:70%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#FFF3D6,#F8CB78 60%,#EFA350);clip-path:inset(0 0 50% 0);animation:bootrise 2.4s ease-in-out infinite}
+#boot .bmark::after{content:"";position:absolute;left:0;right:0;top:70%;height:2px;background:#ECE7DB}
+@keyframes bootrise{0%,100%{transform:translateY(5px)}50%{transform:translateY(-2px)}}
+#boot .bname{font:400 30px/1 var(--display);letter-spacing:-.01em}
+#boot .bsub{font:500 13px var(--ui);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:-12px}
+@media (prefers-reduced-motion:reduce){#boot .bmark::before{animation:none}#boot{transition:none}}
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-label="Loading Heartwood"><div class="bmark"></div><p class="bname">Heartwood</p><p class="bsub">Loading</p></div>
+<script>/* If anything goes wrong while starting, never leave the loading screen up. */ setTimeout(function(){ var b=document.getElementById("boot"); if(b) b.classList.add("gone"); }, 9000);</script>
 <div id="app">
   <main id="main" tabindex="-1"></main>
   <nav id="tabs" aria-label="Sections">
@@ -2154,7 +2168,13 @@ window.addEventListener("hashchange", () => {
 });
 
 /* ---------- boot ---------- */
+function bootDone(){ /* shown at least briefly so it doesn't flash */
+  const b = document.getElementById("boot"); if(!b) return;
+  const wait = Math.max(0, 700 - (performance.now ? performance.now() : 0));
+  setTimeout(() => { b.classList.add("gone"); setTimeout(() => { if(b.parentNode) b.parentNode.removeChild(b); }, 700); }, wait);
+}
 function start(data){
+  bootDone();
   const h = location.hash.replace("#", "");
   if(data && data.nav && TABS.indexOf(data.nav.tab) >= 0) nav = data.nav;
   else if(TABS.indexOf(h) >= 0) nav.tab = h;

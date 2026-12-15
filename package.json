@@ -2,7 +2,7 @@
   "name": "heartwood",
   "version": "1.0.0",
   "private": true,
-  "description": "Heartwood: guided Buddhist meditation, packaged as an iPhone app with Capacitor.",
+  "description": "Heartwood: guided Buddhist meditation with bundled narration, packaged as an iPhone app with Capacitor.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,11 @@
     "ios:configure": "node tools/configure-ios.mjs",
     "sync": "npx cap sync ios",
     "open": "npx cap open ios",
-    "narration:samples": "node tools/make-narration.mjs --samples",
-    "narration": "node tools/make-narration.mjs",
-    "serve": "npx --yes http-server www -p 8080 -c-1"
+    "serve": "npx --yes http-server www -p 8080 -c-1",
+    "content": "node tools/build-content.mjs content/original.json content/additions.js www build/manifest.json",
+    "voices": ".venv/bin/python -I tools/record.py build/manifest.json www/audio && node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js",
+    "sounds": ".venv/bin/python -I tools/synth.py www/sounds && node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js",
+    "test": "node tools/test-app.mjs www"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.0",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^8.5.0"
+    "@capacitor/cli": "^8.5.0",
+    "jsdom": "^24.1.3"
   }
 }

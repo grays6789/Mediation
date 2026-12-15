@@ -1,8 +1,8 @@
 # Heartwood Meditation
 
-Guided Buddhist meditation for iPhone: 44 sittings drawn from named texts in the Theravāda, Tibetan and Zen traditions, six multi-day paths with short teachings, a silent timer and a private journal. It works fully offline and collects no data.
+Guided Buddhist meditation for iPhone. 56 narrated practices in eight collections (Mindfulness, Calm and focus, Insight, The heart, The great reflections, The Buddha's path, Hard moments, Sleep), seven day-by-day courses with a spoken talk for every day, a meditation timer with bells and background sounds, a journal, and streaks. Every voice, bell and sound is bundled in the app, so it works fully offline and collects no data.
 
-The app is a single web page (`www/index.html`) packaged as a native iOS app with [Capacitor](https://capacitorjs.com).
+The app is a small web app in `www/` packaged as a native iOS app with [Capacitor](https://capacitorjs.com).
 
 **To publish it, follow [docs/APP_STORE.md](docs/APP_STORE.md).**
 
@@ -10,35 +10,56 @@ The app is a single web page (`www/index.html`) packaged as a native iOS app wit
 
 | Path | What it is |
 |---|---|
-| `www/index.html` | The whole app: content, layout and logic |
-| `www/audio/` | Recorded narration (MP3) and `index.js`, which says where each clip is. Empty until you record it. |
-| `tools/make-narration.mjs` | Records the narration for every prompt and teaching from the text in `index.html` |
+| `www/index.html`, `styles.css`, `app.js` | Screens, styles and logic |
+| `www/engine.js` | The session planner: turns a practice, a length and a guidance setting into a timeline of bells, narration and short guidance cues |
+| `www/content.js` | Every practice, course, talk and cue. Generated from `content/` by `npm run content` |
+| `www/audio/` | The recorded narration: one MP3 per practice, talk or cue set, and `index.js`, which says where each clip starts |
+| `www/sounds/` | Bells and background sounds (rain, ocean, stream, night), synthesised by `tools/synth.py` |
+| `www/fonts/` | Newsreader and Instrument Sans (SIL Open Font Licence) |
+| `content/original.json` | The original Heartwood practices, paths and talks |
+| `content/additions.js` | The Mindfulness collection, sleep practices, the seven-day mindfulness course and the guidance cues |
+| `tools/build-content.mjs` | Builds `www/content.js` and the list of narration to record |
+| `tools/record.py` | Records all narration with Kokoro, offline |
+| `tools/test-app.mjs` | Clicks through every screen, practice, length, course day and talk in a simulated browser |
 | `tools/configure-ios.mjs` | Applies Heartwood's iOS settings after `npx cap add ios` |
-| `assets/` | Icon and splash sources; `npx @capacitor/assets generate --ios` makes every size from them |
-| `capacitor.config.json` | App ID, name and web-view settings |
+| `assets/` | Icon and splash sources |
 | `docs/` | App Store guide, privacy policy, support page, screenshots |
-| `.github/workflows/pages.yml` | Publishes the web version and the privacy and support pages to https://grays6789.github.io/Mediation/ |
 
 ## Everyday commands
 
 ```bash
 npm install
+npm test                      # check every screen and practice
 npm run serve                 # try the app in a browser at http://localhost:8080
 npm run ios:setup             # first time only: create the Xcode project
 npm run sync                  # after any change in www/: copy it into the iOS project
 npm run open                  # open Xcode
 ```
 
-## How the voice works
+## How the voices work
 
-In order of preference:
+- **Six narrators**, one for each kind of practice: Willow (mindfulness and calm), Linden (insight), Rowan (the heart), Alder (reflections and the Buddha's path), Juniper (hard moments) and Hazel (sleep). Each course's talks have a narrator too.
+- They are recorded with [Kokoro](https://github.com/hexgrad/kokoro), an open-weight speech model under the Apache 2.0 licence, which allows commercial use. Recording is free and runs on your own computer; nothing is paid per use, and the app needs no internet.
+- **The voice speaks often.** Between the main passages of a practice, the planner adds short cues ("Feel this breath", "The shoulders", "Let it come, and let it go") so the longest silence is about 30 to 100 seconds, depending on the practice. Users choose More, Balanced or Spacious guidance. Long sittings get a little more silence as they go, and sleep practices fall quiet towards the end so you can drift off.
+- **It keeps playing with the phone locked.** At play time the app joins bells, narration and silence into one continuous MP3 and plays it with lock-screen controls. The MP3s are encoded so any frame can follow any other (24 kHz mono, 48 kbit/s, no bit reservoir), which is what makes the joining exact.
+- The words are shown as captions while the voice speaks, and every script can be read in full.
+- The About screen says the voices are synthetic. Keep that disclosure.
 
-1. **Recorded narration** in `www/audio/`, made once with `tools/make-narration.mjs`. It's a calm AI voice, plays instantly and works offline.
-2. **The phone's own voice**, if no recordings are present. It works, but it sounds synthetic.
-3. **Text and bells only**, if the user chooses it.
+### Re-recording after editing text
 
-The words of every prompt are always on screen as well.
+```bash
+npm run content                                         # rebuild www/content.js and build/manifest.json
+python3 -m venv .venv && .venv/bin/pip install -r tools/voice-requirements.txt   # once
+mkdir -p tools/voice-models && cd tools/voice-models    # once: the Kokoro model files
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+cd ../..
+npm run voices                                          # one to two hours for everything on a laptop; unchanged sentences are cached
+npm test
+```
 
-## Editing a meditation
+`ffmpeg` must be installed (`brew install ffmpeg`). Unusual words are respelled for the voice in the `SAY_AS` list in `tools/record.py`.
 
-Each meditation is an entry in the `MEDS` list in `www/index.html`. Each prompt is `[priority, text]`: priority 0 is the opening and 9 the closing; for middle prompts, 1 is always used and 3 only in long sittings. ` ~ ` marks a pause. After editing text, re-run `node tools/make-narration.mjs --yes` so the audio matches, then `npm run sync`.
+## Editing a practice
+
+Practices live in `content/original.json` and `content/additions.js`. Each passage is `[priority, text]`: 0 is the opening and 9 the closing; for middle passages, 1 is always used, 2 from 10 minutes and 3 from 20 minutes. ` ~ ` marks a pause. Each practice's family (`FAMILY` in `tools/build-content.mjs`) picks the guidance cues and how often the voice speaks.

@@ -1,8 +1,10 @@
 node_modules/
 .DS_Store
 .env
-.narration-cache/
-narration-samples/
+.voice-cache/
+.venv/
+tools/voice-models/
+build/
 ios/App/App/public/
 ios/App/Pods/
 ios/App/build/

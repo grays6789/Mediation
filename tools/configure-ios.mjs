@@ -24,7 +24,9 @@ const plutil = (...args) => execFileSync("plutil", [...args, plist], { stdio: "i
 plutil("-replace", "ITSAppUsesNonExemptEncryption", "-bool", "NO");
 plutil("-replace", "UISupportedInterfaceOrientations", "-json", '["UIInterfaceOrientationPortrait"]');
 plutil("-replace", "CFBundleDisplayName", "-string", "Heartwood");
-console.log("✓ Info.plist: encryption exemption, portrait only, display name");
+// - Background audio: a sitting keeps playing, with lock-screen controls, when the phone locks.
+plutil("-replace", "UIBackgroundModes", "-json", '["audio"]');
+console.log("✓ Info.plist: encryption exemption, portrait only, display name, background audio");
 
 // 2. iPhone only. Supporting iPad means iPad screenshots and an iPad review; the layout is a phone column.
 if (existsSync(pbx)) {

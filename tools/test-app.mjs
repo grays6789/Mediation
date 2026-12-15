@@ -32,7 +32,7 @@ w.fetch = async url => {
   const m = /^audio\/(.+)\.mp3$/.exec(url), b = /^sounds\/bell-(\w+)\.mp3$/.exec(url);
   let n;
   if (m) { const c = A.clips[m[1]]; if (!c) return { ok: false, status: 404 }; const last = c[c.length - 1]; n = last[0] + last[1]; }
-  else if (b) n = A.bells[b[1]] * 144;
+  else if (b) n = A.bells[b[1]] * (A.frameBytes || 192);
   else return { ok: false, status: 404 };
   return { ok: true, arrayBuffer: async () => new ArrayBuffer(n) };
 };
@@ -109,7 +109,7 @@ click('[data-a="dmin"][data-v="10"]'); click('[data-a="begin"]'); await tick(); 
 const s0 = H.session();
 // size check: blob length matches plan
 const blob = blobs[blobs.length - 1];
-assert(Math.abs(blob.size / 144 * 0.024 - s0.length) < 0.05, "blob length " + blob.size);
+assert(Math.abs(blob.size / (A.frameBytes || 192) * 0.024 - s0.length) < 0.05, "blob length " + blob.size);
 assert(Math.abs(s0.length - (600 + 13)) < 30, "length about 10 min " + s0.length);
 // captions show at a voice clip
 H.end(true);
@@ -124,7 +124,7 @@ click('[data-a="tstep"][data-v="1"]'); assert(H.state().set.tmin === 25, "tstep 
 click('[data-a="tstep"][data-v="-1"]'); click('[data-a="tstep"][data-v="-1"]'); assert(H.state().set.tmin === 15, "tstep down " + H.state().set.tmin);
 click('[data-a="tstart"]'); await tick(); await tick(); await tick();
 assert(H.session() && H.session().state === "playing", "timer playing");
-const tb = blobs[blobs.length - 1]; assert(Math.abs(tb.size / 144 * 0.024 - (15 * 60 + 542 * 0.024)) < 0.1, "timer length " + tb.size / 144 * 0.024);
+const tb = blobs[blobs.length - 1]; assert(Math.abs(tb.size / (A.frameBytes || 192) * 0.024 - (15 * 60 + A.bells.end * 0.024)) < 0.1, "timer length " + tb.size / (A.frameBytes || 192) * 0.024);
 H.end(true); if (d.querySelector(".finish")) click('[data-a="fsave"]');
 
 // courses: every day, talk and sittings
@@ -145,7 +145,7 @@ for (const p of C.PATHS) {
 }
 // you, voices, about, journal, reset
 click('.tab[data-t="you"]'); assert(/Day streak/.test(text()), "you stats");
-click('[data-a="voices"]'); assert(d.querySelectorAll('[data-a="sample"]').length === 6, "voices");
+click('[data-a="voices"]'); assert(d.querySelectorAll('[data-a="sample"]').length === Object.keys(C.VOICES).length && Object.keys(C.VOICES).length === 5, "voices");
 click('[data-a="sample"][data-v="willow"]'); await tick(); await tick();
 click('[data-a="back"]'); click('[data-a="about"]'); assert(/Kokoro/.test(text()), "about");
 click('[data-a="back"]'); click('[data-a="theme"][data-v="dark"]'); assert(d.documentElement.dataset.theme === "dark", "dark");

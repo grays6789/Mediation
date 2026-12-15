@@ -419,7 +419,7 @@
     h += '<div class="group"><div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Appearance</div></span><div class="seg" style="width:100%">' + [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(function (x) { return '<button data-a="theme" data-v="' + x[0] + '" aria-pressed="' + (S.set.theme === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Voice guidance</div><div class="mm">How often the voice speaks during a practice</div></span><div class="seg" style="width:100%">' + ["more", "balanced", "spacious"].map(function (g) { return '<button data-a="sguide" data-v="' + g + '" aria-pressed="' + (S.set.guide === g) + '">' + GUIDE_LABEL[g] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Captions</div><div class="mm">Show the words while the voice speaks</div></span><div class="seg" style="width:100%"><button data-a="caps" data-v="1" aria-pressed="' + !!S.set.captions + '">On</button><button data-a="caps" data-v="0" aria-pressed="' + !S.set.captions + '">Off</button></div></div></div>';
-    h += '<div class="group"><button class="srow" data-a="voices"><span class="tx"><div class="tt">Meet the voices</div><div class="mm">Six narrators, one for each kind of practice</div></span>' + ic("right") + '</button><button class="srow" data-a="about"><span class="tx"><div class="tt">About Heartwood</div><div class="mm">Sources, voices and care</div></span>' + ic("right") + '</button><button class="srow" data-a="reset"><span class="tx"><div class="tt" style="color:var(--accent)">' + (ui.resetArm ? "Tap again to clear everything" : "Reset progress") + '</div><div class="mm">' + (ui.resetArm ? "This cannot be undone" : "Clears your history, course progress and journal on this device") + '</div></span></button></div></div>';
+    h += '<div class="group"><button class="srow" data-a="voices"><span class="tx"><div class="tt">Meet the voices</div><div class="mm">Five narrators, one for each kind of practice</div></span>' + ic("right") + '</button><button class="srow" data-a="about"><span class="tx"><div class="tt">About Heartwood</div><div class="mm">Sources, voices and care</div></span>' + ic("right") + '</button><button class="srow" data-a="reset"><span class="tx"><div class="tt" style="color:var(--accent)">' + (ui.resetArm ? "Tap again to clear everything" : "Reset progress") + '</div><div class="mm">' + (ui.resetArm ? "This cannot be undone" : "Clears your history, course progress and journal on this device") + '</div></span></button></div></div>';
     return h + "</div>";
   }
   function jentry(e) {
@@ -496,7 +496,7 @@
   }
 
   /* ---------------- audio ---------------- */
-  var FRB = 144;
+  var FRB = A.frameBytes || 192;   // bytes in one 24 ms MP3 frame
   var silFrame = (function () { try { var b = atob(A.silence || ""); var u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.length === FRB ? u : null; } catch (e) { return null; } })();
   var silBlock = null;
   function silence(frames) {

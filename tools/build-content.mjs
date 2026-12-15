@@ -12,12 +12,12 @@ const orig = JSON.parse(readFileSync(origFile, "utf8"));
 const neu = vm.runInNewContext(readFileSync(newFile, "utf8") + "\n;({NEW_MEDS, NEW_PATH, CUES})", {});
 
 /* Narrators. Each collection has its own voice, so courses feel like they come from
-   different teachers. engine is the Kokoro voice used to record. */
+   different teachers. engine is the Kokoro voice used to record. Only Kokoro's strongest voices are used,
+   because its weaker ones sound noticeably synthetic. */
 const VOICES = {
   willow:  {name:"Willow",  desc:"Warm and unhurried", engine:"af_heart", lang:"en-us"},
   rowan:   {name:"Rowan",   desc:"Soft, gentle British", engine:"bf_emma", lang:"en-gb"},
   linden:  {name:"Linden",  desc:"Calm and steady", engine:"am_michael", lang:"en-us"},
-  alder:   {name:"Alder",   desc:"Deep, measured British", engine:"bm_george", lang:"en-gb"},
   juniper: {name:"Juniper", desc:"Clear and reassuring", engine:"af_bella", lang:"en-us"},
   hazel:   {name:"Hazel",   desc:"Hushed, for night", engine:"af_nicole", lang:"en-us"}
 };
@@ -27,8 +27,8 @@ const CATS = [
   {id:"calm",    name:"Calm and focus", voice:"willow", desc:"Settling the mind and the body with the breath.", art:"lake"},
   {id:"insight", name:"Insight", voice:"linden", desc:"Seeing change, feeling and not-self for yourself.", art:"ridge"},
   {id:"heart",   name:"The heart", voice:"rowan", desc:"Kindness, compassion, joy, balance, gratitude and forgiveness.", art:"bloom"},
-  {id:"reflect", name:"The great reflections", voice:"alder", desc:"Precious life, death, action, and what is enough.", art:"dusk"},
-  {id:"path",    name:"The Buddha's path", voice:"alder", desc:"The core teachings, turned into practice.", art:"path"},
+  {id:"reflect", name:"The great reflections", voice:"juniper", desc:"Precious life, death, action, and what is enough.", art:"dusk"},
+  {id:"path",    name:"The Buddha's path", voice:"juniper", desc:"The core teachings, turned into practice.", art:"path"},
   {id:"life",    name:"Hard moments", voice:"juniper", desc:"Morning intentions, anger, fear, pain, and thoughts that will not stop.", art:"tide"},
   {id:"sleep",   name:"Sleep", voice:"hazel", desc:"Wind down, let the day go, and drift off.", art:"night"}
 ];
@@ -71,7 +71,7 @@ meds.forEach(m => {
 const order = []; CATS.forEach(c => meds.filter(m => m.cat === c.id).forEach(m => order.push(m)));
 if (order.length !== meds.length) throw new Error("some meditations lost a category");
 
-const PATH_VOICE = {learn:"willow", path:"alder", insight:"linden", four:"alder", heart:"rowan", steady:"juniper", mindful:"willow"};
+const PATH_VOICE = {learn:"willow", path:"juniper", insight:"linden", four:"juniper", heart:"rowan", steady:"juniper", mindful:"willow"};
 const paths = [neu.NEW_PATH, ...orig.PATHS].map(p => ({...p, voice: PATH_VOICE[p.id]}));
 paths.forEach(p => p.days.forEach(d => d.sits.forEach(id => { if (!order.find(m => m.id === id)) throw new Error("path " + p.id + " uses missing " + id); })));
 const NEEDS = [["Feel calmer now","ground"],["A short reset","breathspace"],["Start the day","intention"],["Stop a looping thought","thoughts"],["Meet a hard feeling","rain"],["Cool anger","patience"],["Face a fear","fear"],["Be with pain or illness","illness"],["Be kinder to myself","goodness"],["Feel grateful","gratitude"],["Remember what matters","death9"],["Fall asleep","sleepscan"]];

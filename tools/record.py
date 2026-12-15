@@ -4,7 +4,7 @@ Every prompt, teaching and guidance cue in build/manifest.json becomes an MP3 cl
 Clips of one meditation or teaching are laid end to end in one file, and
 audio/index.js says where each clip starts. The app joins clips, bells and silence
 into one continuous track at play time, so the MP3s are encoded so that any frame
-can follow any other: 24 kHz mono, 48 kbit/s constant bitrate, no bit reservoir.
+can follow any other: 24 kHz mono, 64 kbit/s constant bitrate, no bit reservoir.
 
 usage (from the project folder, after npm run content):
   .venv/bin/python -I tools/record.py build/manifest.json www/audio [--only g1,g2] [--limit N]
@@ -24,12 +24,13 @@ a = ap.parse_args()
 
 SR = 24000
 FRAME = 576            # samples per MPEG-2 layer III frame at 24 kHz
-FRAME_BYTES = 144      # 48 kbit/s * 576 / 8 / 24000
-SENT_GAP = 0.7         # seconds between sentences
-PART_GAP = 2.6         # seconds where the script has " ~ "
-SPEED = {"af_nicole": 0.86}
-DEFAULT_SPEED = 0.9
-
+BITRATE = 64           # kbit/s
+FRAME_BYTES = BITRATE * 1000 * FRAME // 8 // SR   # 192
+SENT_GAP = 1.0         # seconds of quiet between sentences
+PART_GAP = 2.8         # seconds where the script has " ~ "
+CHUNK_CHARS = 300      # sentences are read together, up to this length, so the voice flows
+SPEED = {"af_nicole": 0.84, "am_michael": 0.86}
+DEFAULT_SPEED = 0.88
 SAY_AS = [
  (r"Śāntideva", "Shahnti dayva"), (r"Dōgen", "Doh ghen"), (r"Rāhula", "Rahoola"), (r"Bāhiya", "Bah heeya"),
  (r"[Mm]ettā", "metta"), (r"Saṅgha", "Sangha"), (r"Mahāyāna", "Mahayana"), (r"samādhi", "samahdee"),
@@ -57,11 +58,15 @@ kok = Kokoro(os.path.join(a.models, "kokoro-v1.0.onnx"), os.path.join(a.models, 
 os.makedirs(a.cache, exist_ok=True); os.makedirs(a.out, exist_ok=True)
 
 def tts(text, engine, lang):
+    """One Kokoro call, cached on disk. engine is a voice name, or "a*0.6+b*0.4" for a blend."""
     speed = SPEED.get(engine, DEFAULT_SPEED)
-    h = hashlib.sha1(f"{engine}|{lang}|{speed}|{text}".encode()).hexdigest()
+    h = hashlib.sha1(f"v2|{engine}|{lang}|{speed}|{text}".encode()).hexdigest()
     f = os.path.join(a.cache, h + ".npy")
     if os.path.exists(f): return np.load(f)
-    samples, sr = kok.create(text, voice=engine, speed=speed, lang=lang)
+    voice = engine
+    if "+" in engine:
+        voice = sum(kok.get_voice_style(n) * float(w) for n, w in (p.split("*") for p in engine.split("+")))
+    samples, sr = kok.create(text, voice=voice, speed=speed, lang=lang)
     assert sr == SR
     x = np.asarray(samples, dtype=np.float32)
     np.save(f, x)
@@ -92,21 +97,92 @@ def level(x, target_db=-20.0, peak=0.89):
         y = np.where(np.abs(y) > 0.7, np.sign(y) * (0.7 + (peak - 0.7) * np.tanh((np.abs(y) - 0.7) / (peak - 0.7))), y)
     return y.astype(np.float32)
 
+def silent_runs(x, hop=240, thr_db=-42):
+    n = len(x) // hop
+    r = np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(1) + 1e-12)
+    quiet = 20 * np.log10(r / np.percentile(r, 95) + 1e-9) < thr_db
+    runs, i = [], 0
+    while i < n:
+        if quiet[i]:
+            j = i
+            while j < n and quiet[j]: j += 1
+            runs.append((i * hop, j * hop)); i = j
+        else: i += 1
+    return runs
+
+def chunks(sents):
+    out, cur = [], []
+    for s in sents:
+        if cur and sum(len(c) + 1 for c in cur) + len(s) > CHUNK_CHARS: out.append(cur); cur = []
+        cur.append(s)
+    if cur: out.append(cur)
+    return out
+
+def spoken_together(sents, engine, lang):
+    """Reads several sentences in one breath, so the intonation runs on naturally from one
+    to the next, then widens the short pauses Kokoro leaves between them to SENT_GAP.
+    Returns None if the pauses can't be found, and the caller reads sentence by sentence."""
+    x = trim(tts(" ".join(sents), engine, lang))
+    if len(sents) == 1: return x
+    runs, L, tot = silent_runs(x), len(x), sum(len(s) for s in sents)
+    cuts, acc = [], 0
+    for s in sents[:-1]:
+        acc += len(s); expect = acc / tot * L
+        cand = [r for r in runs if abs((r[0] + r[1]) / 2 - expect) < 0.18 * L and r[1] - r[0] >= 0.06 * SR and r not in cuts]
+        if not cand: return None
+        cuts.append(max(cand, key=lambda r: r[1] - r[0]))
+    cuts.sort(); out, p, keep = [], 0, int(0.08 * SR)
+    for s0, e0 in cuts:
+        out.append(x[p:min(e0, s0 + keep)]); out.append(np.zeros(int(SENT_GAP * SR), np.float32)); p = max(s0, e0 - keep)
+    out.append(x[p:])
+    return np.concatenate(out)
+
+def room_ir(seconds=0.6, rt60=0.42, seed=3):
+    """A small, soft room: decaying noise with its highs rolled off."""
+    rng = np.random.default_rng(seed); n = int(seconds * SR); t = np.arange(n) / SR
+    h = rng.standard_normal(n) * np.exp(-6.91 * t / rt60)
+    H = np.fft.rfft(h); f = np.fft.rfftfreq(n, 1 / SR); H *= 1 / (1 + (f / 4000) ** 2)
+    h = np.fft.irfft(H, n); h[:int(0.012 * SR)] = 0
+    return (h / np.sqrt((h ** 2).sum())).astype(np.float32)
+ROOM = None
+
+def finish(x, wet=0.10):
+    """Warms the voice and takes the edge off the synthetic top end, then adds a little room."""
+    global ROOM
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    eq = ("highpass=f=70,equalizer=f=190:t=q:w=0.9:g=1.5,equalizer=f=3300:t=q:w=1.3:g=-1.8,"
+          "equalizer=f=7000:t=q:w=1:g=-2.5,lowpass=f=10800")
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+                        "-af", eq, "-f", "f32le", "pipe:1"], input=pcm, capture_output=True, check=True)
+    y = np.frombuffer(r.stdout, np.float32).copy()
+    if ROOM is None: ROOM = room_ir()
+    n = 1 << int(np.ceil(np.log2(len(y) + len(ROOM))))
+    rv = np.fft.irfft(np.fft.rfft(y, n) * np.fft.rfft(ROOM, n), n)[:len(y)]
+    y = y + wet * rv / (np.abs(rv).max() + 1e-9) * np.abs(y).max()
+    return y
+
 def render(text, engine, lang):
     out = [np.zeros(int(0.15 * SR), np.float32)]
     parts = [p for p in text.split(" ~ ") if p.strip()]
     for pi, part in enumerate(parts):
         if pi: out.append(np.zeros(int(PART_GAP * SR), np.float32))
-        for si, sent in enumerate(sentences(speakable(part))):
-            if si: out.append(np.zeros(int(SENT_GAP * SR), np.float32))
-            out.append(trim(tts(sent, engine, lang)))
+        for ci, ch in enumerate(chunks(sentences(speakable(part)))):
+            if ci: out.append(np.zeros(int(SENT_GAP * SR), np.float32))
+            y = spoken_together(ch, engine, lang)
+            if y is None:
+                y = []
+                for si, sent in enumerate(ch):
+                    if si: y.append(np.zeros(int(SENT_GAP * SR), np.float32))
+                    y.append(trim(tts(sent, engine, lang)))
+                y = np.concatenate(y)
+            out.append(y)
     out.append(np.zeros(int(0.35 * SR), np.float32))
-    return level(np.concatenate(out))
+    return level(finish(np.concatenate(out)))
 
 def encode(x):
     pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
-                        "-c:a", "libmp3lame", "-b:a", "48k", "-reservoir", "0", "-write_xing", "0",
+                        "-c:a", "libmp3lame", "-b:a", f"{BITRATE}k", "-reservoir", "0", "-write_xing", "0",
                         "-id3v2_version", "0", "-write_id3v1", "0", "-f", "mp3", "pipe:1"], input=pcm, capture_output=True, check=True)
     b = r.stdout
     assert len(b) % FRAME_BYTES == 0, f"unexpected frame layout ({len(b)} bytes)"

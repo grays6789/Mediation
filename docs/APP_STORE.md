@@ -23,7 +23,7 @@ Commit the new `ios/` folder afterwards.
 
 ## 2. The narration is already in the app
 
-All narration is recorded and bundled in `www/audio/` (about 70 MB), so there is nothing to record or pay for. The voices were made with Kokoro, an open-weight speech model under the Apache 2.0 licence, which allows commercial use. If you edit a practice's text later, re-record it for free on your own computer: see "Re-recording after editing text" in the README.
+All narration is recorded and bundled in `www/audio/` (about 95 MB), so there is nothing to record or pay for. The voices were made with Kokoro, an open-weight speech model under the Apache 2.0 licence, which allows commercial use. If you edit a practice's text later, re-record it for free on your own computer: see "Re-recording after editing text" in the README.
 
 **Disclosure:** the voices are synthetic. The app says so under You → About Heartwood and You → Meet the voices, and the suggested description below says so too. Keep both.
 
@@ -37,7 +37,7 @@ Check these before submitting:
 - [ ] **Lock the phone during a sitting.** The voice and the background sound keep playing, and the lock screen shows the practice with pause and skip controls.
 - [ ] Audio plays with the silent switch on.
 - [ ] A course talk plays from Courses → a course → a day → Today's talk.
-- [ ] Each of the six voices plays under You → Meet the voices.
+- [ ] Each of the five voices plays under You → Meet the voices.
 - [ ] A journal note survives closing and reopening the app.
 - [ ] Dark mode looks right (You → Appearance, or the phone's own setting).
 
@@ -118,7 +118,7 @@ Then **Add for Review** → **Submit**. Reviews usually take a day or two.
 
 ## Review risks, and how this build addresses them
 
-- **4.2 Minimum functionality** (apps that are "just a website"). Heartwood is a web page in a native shell, which Apple scrutinises. What helps: all content and about 70 MB of narration are bundled, it works fully offline, it uses native storage, it has no browser navigation and no external links, and it plays audio in the background with lock-screen controls and with the silent switch on. Rejections for this happen, but they're less common for apps with substantial bundled content than for wrappers around a live website. If you're rejected under 4.2, the usual fixes are native features: daily reminder notifications (`@capacitor/local-notifications`) and Apple Health "Mindful Minutes" logging (a HealthKit plugin) are the natural ones for a meditation app.
+- **4.2 Minimum functionality** (apps that are "just a website"). Heartwood is a web page in a native shell, which Apple scrutinises. What helps: all content and about 95 MB of narration are bundled, it works fully offline, it uses native storage, it has no browser navigation and no external links, and it plays audio in the background with lock-screen controls and with the silent switch on. Rejections for this happen, but they're less common for apps with substantial bundled content than for wrappers around a live website. If you're rejected under 4.2, the usual fixes are native features: daily reminder notifications (`@capacitor/local-notifications`) and Apple Health "Mindful Minutes" logging (a HealthKit plugin) are the natural ones for a meditation app.
 - **Health claims (1.4.1).** The description doesn't claim to treat anxiety, insomnia or any condition. Keep it that way. The "Sick body, well mind" meditation already says it doesn't replace a doctor.
 - **Accurate metadata (2.3).** Take the screenshots from the real app, and keep the synthetic-voice disclosure.
 - **Background audio (2.5.4).** Apple allows background audio for apps whose main purpose is audio, which a narrated meditation app is. The app only plays in the background while a session is playing.

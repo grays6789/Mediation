@@ -38,10 +38,10 @@ npm run open                  # open Xcode
 
 ## How the voices work
 
-- **Six narrators**, one for each kind of practice: Willow (mindfulness and calm), Linden (insight), Rowan (the heart), Alder (reflections and the Buddha's path), Juniper (hard moments) and Hazel (sleep). Each course's talks have a narrator too.
-- They are recorded with [Kokoro](https://github.com/hexgrad/kokoro), an open-weight speech model under the Apache 2.0 licence, which allows commercial use. Recording is free and runs on your own computer; nothing is paid per use, and the app needs no internet.
-- **The voice speaks often.** Between the main passages of a practice, the planner adds short cues ("Feel this breath", "The shoulders", "Let it come, and let it go") so the longest silence is about 30 to 100 seconds, depending on the practice. Users choose More, Balanced or Spacious guidance. Long sittings get a little more silence as they go, and sleep practices fall quiet towards the end so you can drift off.
-- **It keeps playing with the phone locked.** At play time the app joins bells, narration and silence into one continuous MP3 and plays it with lock-screen controls. The MP3s are encoded so any frame can follow any other (24 kHz mono, 48 kbit/s, no bit reservoir), which is what makes the joining exact.
+- **Five narrators**, one for each kind of practice: Willow (mindfulness and calm), Linden (insight), Rowan (the heart), Juniper (hard moments, the reflections and the Buddha's path) and Hazel (sleep). Each course's talks have a narrator too.
+- They are recorded with [Kokoro](https://github.com/hexgrad/kokoro), an open-weight speech model under the Apache 2.0 licence, which allows commercial use. Only Kokoro's strongest voices are used. Sentences are read together so the intonation flows, then the pauses between them are widened, the pace is slowed a little, and a light EQ and a small, soft room are added so the voice sounds less dry. Recording is free and runs on your own computer; nothing is paid per use, and the app needs no internet.
+- **The voice speaks often.** Between the main passages of a practice, the planner adds short cues ("Feel this breath", "The shoulders", "Let it come, and let it go") so the longest silence is about 30 seconds to 2 minutes, depending on the practice. Users choose More, Balanced or Spacious guidance. Long sittings get a little more silence as they go, and sleep practices fall quiet towards the end so you can drift off.
+- **It keeps playing with the phone locked.** At play time the app joins bells, narration and silence into one continuous MP3 and plays it with lock-screen controls. The MP3s are encoded so any frame can follow any other (24 kHz mono, 64 kbit/s, no bit reservoir), which is what makes the joining exact.
 - The words are shown as captions while the voice speaks, and every script can be read in full.
 - The About screen says the voices are synthetic. Keep that disclosure.
 

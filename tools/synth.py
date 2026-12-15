@@ -13,10 +13,10 @@ def enc_mp3(x, path):
     x = np.clip(x, -1, 1)
     pcm = (x * 32767).astype('<i2').tobytes()
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-',
-                        '-c:a', 'libmp3lame', '-b:a', '48k', '-reservoir', '0', '-write_xing', '0',
+                        '-c:a', 'libmp3lame', '-b:a', '64k', '-reservoir', '0', '-write_xing', '0',
                         '-id3v2_version', '0', '-write_id3v1', '0', '-f', 'mp3', '-'], input=pcm, capture_output=True)
     b = p.stdout
-    assert p.returncode == 0 and len(b) % 144 == 0, (p.stderr, len(b))
+    assert p.returncode == 0 and len(b) % 192 == 0, (p.stderr, len(b))
     if path:
         open(path, 'wb').write(b)
     return b
@@ -48,7 +48,7 @@ enc_mp3(end, f'{OUT}/bell-end.mp3')
 enc_mp3(soft, f'{OUT}/bell-soft.mp3')
 
 sil = enc_mp3(np.zeros(SR * 6), None)
-frames = [sil[i:i + 144] for i in range(0, len(sil), 144)]
+frames = [sil[i:i + 192] for i in range(0, len(sil), 192)]
 mid = frames[len(frames) // 2]
 assert all(f == mid for f in frames[5:-5]), 'silent frames differ'
 json.dump({'silence': base64.b64encode(mid).decode()}, open(f'{OUT}/silence.json', 'w'))

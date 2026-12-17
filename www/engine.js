@@ -21,7 +21,11 @@
     /* Duration of one recorded clip; an estimate from the text if the clip is missing. */
     E.dur = function (g, i, text) {
       var c = clips[g] && clips[g][i];
-      if (c) return c[2] * FR;
+      if (c) {
+        var cuts = A.phrasing && A.phrasing[g] && A.phrasing[g][i];
+        var removed = cuts ? cuts.reduce(function (sum, pair) { return sum + pair[1]; }, 0) : 0;
+        return (c[2] - removed) * FR;
+      }
       text = text || "";
       var parts = text.split(" ~ ").length - 1;
       var sents = (text.match(/[.!?]+/g) || []).length;
@@ -159,8 +163,8 @@
     /* A course talk: paragraphs one after another. */
     E.planTalk = function (pathId, n, paras) {
       var g = "t-" + pathId + "-" + n, t = 0.8, events = [];
-      paras.forEach(function (p, i) { var d = E.dur(g, i, p); events.push({ t: t, g: g, i: i, d: d, text: p }); t += d + 1.1; });
-      return { events: events, length: t, minutes: t / 60 };
+      paras.forEach(function (p, i) { var d = E.dur(g, i, p); events.push({ t: t, g: g, i: i, d: d, text: p }); t += d + (/\?$/.test(p) ? 1.7 : p.length > 200 ? 1.15 : 0.82); });
+      return { events: events, length: t, minutes: t / 60, talk: true };
     };
 
     /* One voice sample. */

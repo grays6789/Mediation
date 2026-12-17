@@ -60,10 +60,33 @@ assert(H.state().goals.join() === "sleep,learn", "goals saved " + H.state().goal
 
 for (const t of ["today", "explore", "courses", "timer", "you"]) { click(`.tab[data-t="${t}"]`); assert(d.querySelector(".view"), "view " + t); assert(!/undefined|NaN|\[object/.test(text()), "bad text in " + t + ": " + (text().match(/.{30}(undefined|NaN|\[object).{20}/) || [""])[0]); }
 
+// Local bookmarks and shortcuts.
+click('.tab[data-t="today"]');
+click('[data-a="needs"]');
+assert(d.querySelectorAll(".shelf .item").length === C.NEEDS.length, "all intentions");
+click('.shelf .item');
+click('[data-a="bookmark"]');
+assert(JSON.parse(w.localStorage.getItem("heartwood.v2")).saved.length === 1, "bookmark persisted");
+click('[data-a="back"]'); click('[data-a="back"]'); click('[data-a="saved"]');
+assert(d.querySelectorAll(".shelf .item").length === 1, "one bookmark");
+click(".shelf .item"); click('[data-a="bookmark"]'); click('[data-a="back"]');
+assert(!d.querySelector(".shelf .item"), "removed bookmark");
+for (const v in C.VOICES) {
+  const sample = H.engine.planSample(v);
+  const result = await H.assemble(sample);
+  assert(Math.abs(sample.length-result.length)<.025, "sample length "+v);
+  assert(result.caps.length===4, "sample caption count "+v);
+  assert(result.caps.map(c=>c.text).join(" ")===C.SAMPLE.replace(/ ~ /g," "), "sample text "+v);
+}
+blobs.length=0;
 // explore: categories and search
 click('.tab[data-t="explore"]');
 for (const c of C.CATS) { click(`[data-a="cat"][data-id="${c.id}"]`); assert(d.querySelectorAll(".grid .card").length === C.MEDS.filter(m => m.cat === c.id).length, "cat grid " + c.id); }
 const q = d.querySelector("#q"); q.value = "anger"; q.dispatchEvent(new w.Event("input")); assert(d.querySelectorAll("#exbody .item").length > 0, "search anger");
+q.value = "metta"; q.dispatchEvent(new w.Event("input"));
+assert(d.querySelector('[data-id="metta"]'), "unaccented search");
+q.value = "Hazel"; q.dispatchEvent(new w.Event("input"));
+assert(d.querySelectorAll('#exbody .item[data-a="med"]').length===3, "guide search");
 q.value = "zzzz"; q.dispatchEvent(new w.Event("input")); assert(/Nothing matches/.test(d.querySelector("#exbody").textContent), "empty search");
 q.value = ""; q.dispatchEvent(new w.Event("input"));
 
@@ -74,6 +97,8 @@ for (const m of C.MEDS) {
   assert(d.querySelector(".dbody h1").textContent === m.title, "detail " + m.id);
   assert(!/undefined|NaN/.test(text()), "bad text detail " + m.id);
   const lens = [...d.querySelectorAll('[data-a="dmin"]')].map(b => +b.dataset.v);
+  assert(d.querySelector(".voicechip").dataset.v===m.voice, "preview voice "+m.id);
+  assert(fs.existsSync(path.join(APP,d.querySelector(".dhero img").getAttribute("src"))), "cover "+m.id);
   assert(lens.length > 0, "lengths " + m.id);
   for (const min of lens) for (const g of ["more", "balanced", "spacious"]) {
     const plan = H.engine.planMed(m, min, g);
@@ -93,11 +118,14 @@ for (const m of C.MEDS) {
   const s = H.session();
   assert(s && s.state === "playing", "playing " + m.id + " " + (s && s.state) + " " + (s && s.err));
   assert(d.querySelector(".player #pmain"), "player controls " + m.id);
+  assert(Math.abs(s.plan.length-s.length)<.05, "audio matches plan "+m.id);
+  assert(s.caps.every((c,i)=>c.a<c.b && (!i || s.caps[i-1].b<=c.a)), "captions ordered "+m.id);
   sessions++;
   // pause/resume/seek
   click("#pmain"); assert(H.session().state === "paused", "paused"); click("#pmain"); assert(H.session().state === "playing", "resumed");
   click('[data-a="pseek"][data-v="15"]');
   click('[data-a="pclose"]');
+  blobs.length=0;
   if (d.querySelector(".finish")) click('[data-a="fsave"]');
   assert(!d.querySelector(".player"), "player closed " + m.id);
 }

@@ -1,6 +1,6 @@
 # Putting Heartwood on the App Store
 
-Everything that can be prepared without your Apple account and a Mac is in this repo. This guide covers the rest, in order.
+Use this checklist before uploading a signed build. The bundled audio can be tested without installing any speech model.
 
 ## What you need
 
@@ -11,19 +11,19 @@ Everything that can be prepared without your Apple account and a Mac is in this 
 ## 1. Build the iPhone project
 
 ```bash
-brew install node ffmpeg        # if you don't have them
-npm install
-npm run ios:setup               # creates ios/, applies Heartwood's iOS settings, makes the icons and splash screens
+npm ci
+npm test
+npm run ios:setup               # checks audio, configures the native target and copies all assets
 npm run open                    # opens Xcode
 ```
 
-`ios:setup` runs `tools/configure-ios.mjs`, which sets: portrait only, iPhone only, the app name under the icon, the encryption exemption (so you aren't asked about export compliance on every upload), an audio setting so the voice and bells play with the silent switch on, and background audio so a sitting keeps playing when the phone locks. It prints anything it couldn't do automatically.
+The setup command checks the audio and configures the portrait iPhone target, native audio session, launch artwork and app icon. It copies [the privacy manifest](../assets/PrivacyInfo.xcprivacy) into the App target and adds it to Copy Bundle Resources. The [Capacitor Preferences documentation](https://capacitorjs.com/docs/apis/preferences) explains the UserDefaults reason CA92.1. Check the archived build’s privacy report before submission.
 
-Commit the new `ios/` folder afterwards.
+Run `npm run sync` after changes to `www/`. Keep the app’s signing team and bundle identifier consistent with your Apple Developer account.
 
 ## 2. The narration is already in the app
 
-All narration is recorded and bundled in `www/audio/` (about 95 MB), so there is nothing to record or pay for. The voices were made with Kokoro, an open-weight speech model under the Apache 2.0 licence, which allows commercial use. If you edit a practice's text later, re-record it for free on your own computer: see "Re-recording after editing text" in the README.
+All narration is recorded and bundled in `www/audio/` (about 95 MB), so there is nothing to record or pay for. The voices were made with Kokoro. Retain the model and voice licensing records and confirm distribution rights before submission. If you edit a practice's text later, re-record it for free on your own computer: see "Re-recording after editing text" in the README.
 
 **Disclosure:** the voices are synthetic. The app says so under You → About Heartwood and You → Meet the voices, and the suggested description below says so too. Keep both.
 
@@ -33,6 +33,9 @@ In Xcode: choose the **App** target → **Signing & Capabilities** → select yo
 
 Check these before submitting:
 
+- [ ] In airplane mode, preview all five guides and begin a saved practice after relaunching the app.
+- [ ] Scroll to the last item in Explore, Courses and You. Confirm the controls clear the home indicator.
+- [ ] Test headphone removal, a call interruption, lock and unlock, and restoring playback.
 - [ ] A full 10-minute sitting plays the opening bell, the guidance, the closing and the ending bell, and the voice never goes quiet for long.
 - [ ] **Lock the phone during a sitting.** The voice and the background sound keep playing, and the lock screen shows the practice with pause and skip controls.
 - [ ] Audio plays with the silent switch on.
@@ -97,7 +100,7 @@ Before each new upload, raise the build number (App target → General → Build
 **Support URL:** `https://grays6789.github.io/Mediation/support.html`
 **Privacy Policy URL:** `https://grays6789.github.io/Mediation/privacy.html`
 
-To make those two URLs work: on GitHub, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` then publishes on every push: the app at `https://grays6789.github.io/Mediation/`, with the privacy and support pages next to it. The repo is public, which Pages needs on a free account.
+To make those two URLs work: on GitHub, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` then publishes when its configured deployment branch changes: the app at `https://grays6789.github.io/Mediation/`, with the privacy and support pages next to it. Verify that both pages are publicly reachable and show the correct support details before submission.
 
 **Screenshots:** the five in `docs/screenshots/` show the earlier design, so take new ones on your iPhone from the new build (Today, a practice page, the player, Courses, and Sleep make a good set). Apple requires the **6.9" Display** size, 1320 × 2868; screenshots from an iPhone 16 Pro Max or 17 Pro Max are that size, or use the Simulator for that model (File → Save Screen).
 
@@ -112,7 +115,7 @@ To make those two URLs work: on GitHub, open the repo's **Settings → Pages** a
 **Pricing:** see the note below.
 
 **Review notes** (App Review Information → Notes):
-> Heartwood works offline with no account. To try it quickly: tap the large card on the Today screen, or Explore → Arriving → 10 min → Begin. All audio is pre-recorded and bundled in the app, and keeps playing when the phone is locked (background audio). The narration voices are synthetic, disclosed under You → About Heartwood.
+> Heartwood works offline with no account. To try it quickly: tap the play button on Today, or Explore → Arriving → 10 min → Begin. All audio is pre-recorded and bundled in the app, and keeps playing when the phone is locked (background audio). The narration voices are synthetic, disclosed under You → About Heartwood.
 
 Then **Add for Review** → **Submit**. Reviews usually take a day or two.
 

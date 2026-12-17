@@ -8,15 +8,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "ios:setup": "npx cap add ios && node tools/configure-ios.mjs && npx @capacitor/assets generate --ios && npx cap sync ios",
+    "ios:setup": "npm run check:audio && node tools/configure-ios.mjs --setup && cap sync ios",
     "ios:configure": "node tools/configure-ios.mjs",
-    "sync": "npx cap sync ios",
+    "sync": "npm run check:audio && cap sync ios",
     "open": "npx cap open ios",
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "content": "node tools/build-content.mjs content/original.json content/additions.js www build/manifest.json",
     "voices": ".venv/bin/python -I tools/record.py build/manifest.json www/audio && node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js",
     "sounds": ".venv/bin/python -I tools/synth.py www/sounds && node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js",
-    "test": "node tools/test-app.mjs www"
+    "test": "npm run check:audio && node tools/test-app.mjs www",
+    "index": "node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js",
+    "check:audio": "node tools/build-audio-index.mjs www/audio/index.json www/sounds www/audio/index.js --check"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.0",
@@ -24,8 +26,8 @@
     "@capacitor/preferences": "^8.0.0"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.5.0",
-    "jsdom": "^24.1.3"
+    "jsdom": "^24.1.3",
+    "plist": "^3.1.1"
   }
 }

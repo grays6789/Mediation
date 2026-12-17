@@ -23,12 +23,12 @@
   function dkey(t) { var d = new Date(t); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function clock(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (x < 10 ? "0" : "") + x; }
   function hm(min) { min = Math.round(min); var h = Math.floor(min / 60), m = min % 60; return h ? h + " h" + (m ? " " + m + " min" : "") : m + " min"; }
-  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function rnd(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function noop() {}
 
   /* ---------------- icons ---------------- */
   var P = {
+    bookmark: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/>',
+    adjust: '<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     path: '<path d="M6 21c0-4 12-5 12-9S9 8 9 4.5"/><circle cx="9" cy="3.5" r="1.2"/><circle cx="6" cy="21" r="1.2"/>',
@@ -70,47 +70,29 @@
   function moodIc(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' + MOOD_IC[k] + "</svg>"; }
   var LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor" opacity=".14"/><path d="M16 26V14M16 18c-4 0-6.5-2.8-6.5-6.5C13.5 11.5 16 14 16 18zM16 15.5c3.4 0 5.8-2.4 5.8-5.8-3.4 0-5.8 2.4-5.8 5.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  /* ---------------- generative art ---------------- */
-  var PAL = {
-    mist: { sky: ["#EDE6D3", "#C5D3C0"], sun: "#F7E5B4", land: ["#A9BFA8", "#87A28B", "#62806A", "#46604E"] },
-    lake: { sky: ["#D7E5E4", "#8DB1BA"], sun: "#F7ECD2", land: ["#7FA1A9", "#5D8390", "#3F6573", "#2B4B58"], water: true },
-    ridge: { sky: ["#E2DCEA", "#9EA0C2"], sun: "#F5E6D3", land: ["#8A8BB0", "#6A6D96", "#4E517A", "#363A5C"], peaks: true },
-    bloom: { sky: ["#F6DFD2", "#E2A792"], sun: "#FFF2E3", land: ["#D4917B", "#BD7260", "#9E5444", "#7A3C31"], petals: true },
-    dusk: { sky: ["#F4CFA1", "#9B5D72"], sun: "#FCE6B6", land: ["#84516A", "#653D58", "#482A42", "#30192D"] },
-    path: { sky: ["#F1E2BF", "#D5AC66"], sun: "#FFF5D9", land: ["#BD9150", "#9B7340", "#76572F", "#543E22"], road: true },
-    tide: { sky: ["#DCE9E2", "#8FB6AA"], sun: "#F6EED8", land: ["#73A293", "#548476", "#3A6659", "#284B41"], waves: true },
-    night: { sky: ["#2E3760", "#11152E"], sun: "#F3ECD5", land: ["#222A50", "#1A2042", "#131834", "#0C1026"], stars: true }
+  // Each image follows the subject from discovery to the lock screen.
+  var collections = { mist:0, lake:1, ridge:2, bloom:3, dusk:4, path:5, tide:6, night:7 };
+  var illustrations = {
+    welcome:"cedar", arrive:"cedar", timer:11, bodycheck:17, sounds:11, clouds:9,
+    rain:27, breathspace:13, stop:30, eating:10, open:2, ground:8,
+    anapana:1, counting:18, joybreath:9, walking:12, justsitting:19,
+    bodyscan:2, noting:16, anicca:4, vedana:6, elements:28, citta:22,
+    anatta:9, bahiya:11, interdep:8, tilopa:2,
+    metta:3, karuna:25, mudita:24, upekkha:17, tonglen:13, forgiveness:4,
+    gratitude:14, goodness:20, bodhicitta:0, precious:16, death9:21, maranasati:13,
+    fiverem:5, charnel:4, mirror:22, winds:23, contentment:30,
+    refuge:5, fourtruths:2, precepts:18, effort:12, paramis:20, hindrances:6,
+    intention:14, thoughts:9, patience:6, fear:26, illness:30,
+    sleep:15, sleepscan:7, countdown:31,
+    "course-mindful":28, "course-learn":19, "voice-willow":1, "voice-linden":2,
+    "voice-hazel":7, "voice-rowan":3, "voice-juniper":5
   };
-  var artN = 0;
+  function artwork(key, seed) {
+    var n = illustrations[seed] == null ? collections[key] : illustrations[seed];
+    return "art/" + String(n).padStart(2, "0") + ".webp";
+  }
   function art(key, seed) {
-    var p = PAL[key] || PAL.mist, r = rnd(hashStr(String(seed || key))), id = "g" + (artN++);
-    var W = 400, H = 400, s = '<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p.sky[0] + '"/><stop offset="1" stop-color="' + p.sky[1] + '"/></linearGradient><radialGradient id="' + id + 's"><stop offset="0" stop-color="' + p.sun + '" stop-opacity=".95"/><stop offset=".55" stop-color="' + p.sun + '" stop-opacity=".35"/><stop offset="1" stop-color="' + p.sun + '" stop-opacity="0"/></radialGradient></defs>';
-    s += '<rect width="400" height="400" fill="url(#' + id + ')"/>';
-    if (p.stars) { for (var k = 0; k < 46; k++) s += '<circle cx="' + (r() * W).toFixed(1) + '" cy="' + (r() * H * 0.6).toFixed(1) + '" r="' + (0.5 + r() * 1.4).toFixed(2) + '" fill="#fff" opacity="' + (0.35 + r() * 0.6).toFixed(2) + '"/>'; }
-    var sx = 70 + r() * 260, sy = 110 + r() * 90, sr = p.stars ? 26 + r() * 10 : 40 + r() * 30;
-    s += '<circle cx="' + sx.toFixed(0) + '" cy="' + sy.toFixed(0) + '" r="' + (sr * 2.6).toFixed(0) + '" fill="url(#' + id + 's)"/>';
-    s += '<circle cx="' + sx.toFixed(0) + '" cy="' + sy.toFixed(0) + '" r="' + sr.toFixed(0) + '" fill="' + p.sun + '"' + (p.stars ? "" : ' opacity=".92"') + "/>";
-    if (p.petals) {
-      var cx = 120 + r() * 160, cy = 170 + r() * 50;
-      for (var q = 0; q < 8; q++) { var a = q / 8 * Math.PI * 2 + r() * .2; s += '<ellipse cx="' + (cx + Math.cos(a) * 34).toFixed(1) + '" cy="' + (cy + Math.sin(a) * 34).toFixed(1) + '" rx="34" ry="15" transform="rotate(' + (a * 180 / Math.PI).toFixed(1) + " " + (cx + Math.cos(a) * 34).toFixed(1) + " " + (cy + Math.sin(a) * 34).toFixed(1) + ')" fill="#fff" opacity=".18"/>'; }
-    }
-    var layers = p.land.length;
-    for (var L = 0; L < layers; L++) {
-      var base = H * (0.5 + L * 0.12) + r() * 18, amp = p.peaks ? 60 - L * 9 : 26 - L * 3, d = "M0 " + H + " L0 " + base.toFixed(1);
-      var f1 = 1 + r() * 2.2, f2 = 2 + r() * 3, ph = r() * 6, ph2 = r() * 6;
-      for (var x = 0; x <= W; x += 10) {
-        var y = base - amp * (p.peaks ? Math.pow(Math.abs(Math.sin(x / W * Math.PI * (0.8 + f1 * 0.5) + ph)), 1.4) * 0.85 + 0.15 * Math.sin(x / W * Math.PI * f2 * 1.3 + ph2) : 0.6 * Math.sin(x / W * Math.PI * f1 + ph) + 0.4 * Math.sin(x / W * Math.PI * f2 + ph2));
-        if (p.waves) y = base + 8 * Math.sin(x / W * Math.PI * (3 + L) + ph) - L * 4;
-        d += " L" + x + " " + y.toFixed(1);
-      }
-      d += " L" + W + " " + H + "Z";
-      s += '<path d="' + d + '" fill="' + p.land[L] + '"' + (p.water && L === 0 ? ' opacity=".95"' : "") + "/>";
-      if (p.water && L === 1) {
-        for (var w = 0; w < 7; w++) { var wy = base + 30 + w * 16 + r() * 6, wx = r() * 260; s += '<rect x="' + wx.toFixed(0) + '" y="' + wy.toFixed(0) + '" width="' + (60 + r() * 90).toFixed(0) + '" height="2" rx="1" fill="#fff" opacity=".22"/>'; }
-      }
-      if (p.road && L === layers - 2) s += '<path d="M' + (180 + r() * 40).toFixed(0) + " " + (base + 10).toFixed(0) + " C 150 " + (base + 60).toFixed(0) + ", 290 " + (base + 90).toFixed(0) + ', 200 420" stroke="' + p.sky[0] + '" stroke-width="16" fill="none" opacity=".55" stroke-linecap="round"/>';
-    }
-    return s + "</svg>";
+    return '<img alt="" draggable="false" src="' + artwork(key, seed) + '">';
   }
   function artBox(key, seed, cls) { return '<div class="art ' + (cls || "") + '">' + art(key, seed) + "</div>"; }
   function medArt(m) { return CAT[m.cat] ? CAT[m.cat].art : "mist"; }
@@ -118,14 +100,15 @@
   /* ---------------- saved state ---------------- */
   var KEY = "heartwood.v2", OLDKEY = "heartwood.v1";
   function fresh() {
-    return { v: 2, onboarded: false, goals: [], exp: "", log: [], done: {}, journal: [], active: "",
+    return { v: 2, onboarded: false, goals: [], saved: [], exp: "", log: [], done: {}, journal: [], active: "",
       set: { theme: "auto", guide: "balanced", captions: true, ambient: "none", level: "standard", tmin: 10, tevery: 0, tamb: "none", last: {} } };
   }
   function merge(r) {
     var s = fresh();
     if (!r || typeof r !== "object") return s;
-    ["onboarded", "goals", "exp", "log", "done", "journal", "active"].forEach(function (k) { if (r[k] != null) s[k] = r[k]; });
+    ["onboarded", "goals", "saved", "exp", "log", "done", "journal", "active"].forEach(function (k) { if (r[k] != null) s[k] = r[k]; });
     if (r.set) for (var k in s.set) if (r.set[k] != null) s.set[k] = r.set[k];
+    s.saved = Array.isArray(s.saved) ? s.saved.filter(function (id) { return !!MED[id]; }) : [];
     if (!Array.isArray(s.log)) s.log = [];
     if (!Array.isArray(s.journal)) s.journal = [];
     if (typeof s.done !== "object" || !s.done) s.done = {};
@@ -202,13 +185,16 @@
   var ui = { cat: "all", q: "", detail: {}, onb: 0, finish: null, toastT: null };
   function go(page) {
     nav.scroll[nav.stack.length] = window.scrollY;
+    if (!nav.stack.length) nav.rows = Array.from(document.querySelectorAll(".row"), function (row) { return row.scrollLeft; });
     nav.stack.push(page); render(); window.scrollTo(0, 0);
   }
   function back() {
     nav.stack.pop(); render();
+    if (!nav.stack.length && nav.rows) document.querySelectorAll(".row").forEach(function (row,i) { row.scrollLeft = nav.rows[i] || 0; });
     var y = nav.scroll[nav.stack.length] || 0; window.scrollTo(0, y);
   }
   function tab(t) {
+    if (t === "explore" && nav.tab !== t) { ui.cat = "all"; ui.q = ""; }
     if (nav.tab === t && !nav.stack.length) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     nav.tab = t; nav.stack = []; render(); window.scrollTo(0, 0);
   }
@@ -218,7 +204,7 @@
   function applyTheme() {
     var t = S.set.theme === "auto" ? (mq && mq.matches ? "dark" : "light") : S.set.theme;
     document.documentElement.setAttribute("data-theme", t);
-    var meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", t === "dark" ? "#0E1412" : "#F3F1EA");
+    var meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", t === "dark" ? "#0E1412" : "#FAF8F2");
   }
   if (mq && mq.addEventListener) mq.addEventListener("change", applyTheme);
 
@@ -274,19 +260,23 @@
 
   /* ---------------- views ---------------- */
   function viewToday() {
-    var pick = todayPick(), ap = activePath();
-    var h = '<div class="view"><div class="top"><div><div class="eyebrow">' + esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })) + '</div><h1 class="h1" style="margin-top:4px">' + greeting() + "</h1></div>" +
-      '<button class="streak" data-a="tab" data-t="you" aria-label="' + streak() + ' day streak">' + ic("flame") + streak() + "</button></div>";
-    h += '<button class="hero" data-a="pick">' + artBox(pick.art, pick.seed) + '<div class="ov"></div><div class="cnt"><div><div class="k">' + esc(pick.label) + '</div><div class="tt">' + esc(pick.title) + '</div><div class="mm">' + esc(pick.meta) + '</div></div><span class="play" aria-hidden="true">' + ic("play") + "</span></div></button>";
-    h += '<div class="sec"><div class="sechd"><h2 class="h2">How are you feeling?</h2></div><div class="chips">' + C.NEEDS.map(function (n) { var m = MED[n[1]]; return m ? '<button class="need" data-a="med" data-id="' + m.id + '"><span class="dot">' + artBox(medArt(m), m.id + "-dot") + "</span>" + esc(n[0]) + "</button>" : ""; }).join("") + "</div></div>";
+    var pick = todayPick(), ap = activePath(); ui.pick = pick;
+    var h = '<div class="view today"><div class="top"><div><div class="eyebrow">' + esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })) + '</div><h1 class="h1">' + greeting() + '</h1></div><button class="iconbtn" data-a="saved" aria-label="Saved practices">' + ic("bookmark") + '</button></div>';
+    var destination = pick.kind === "med" ? 'data-a="med" data-id="' + pick.m.id + '"' : 'data-a="day" data-id="' + ap.id + '" data-n="' + pick.d.n + '"';
+    h += '<div class="hero featured">' + artBox(pick.art, pick.seed) + '<div class="ov"></div><div class="k">' + ic("sun") + esc(pick.label) + '</div><div class="cnt"><button class="feature-info" ' + destination + '><div class="tt">' + esc(pick.title) + '</div><div class="mm">' + esc(pick.meta) + '</div></button><button class="play" data-a="pick" aria-label="Play ' + esc(pick.title) + '">' + ic("play") + "</button></div></div>";
+    var needs = [["ground","Calm","leaf"],["breathspace","Reset","wave"],["intention","Energy","sun"],["sleepscan","Sleep","moon"],["goodness","Kindness","heart"],["thoughts","Clarity","spark"]];
+    h += '<div class="sec"><div class="sechd"><h2 class="h2">What do you need?</h2><button class="link" data-a="needs">See all</button></div><div class="intentions">' + needs.map(function (n) {
+      return '<button data-a="med" data-id="' + n[0] + '"><span>' + ic(n[2]) + '</span>' + n[1] + '</button>';
+    }).join("") + "</div></div>";
+    var picks = forYou().filter(function (m) { return m !== pick.m; });
+    h += '<div class="sec"><div class="sechd"><h2 class="h2">Picked for you</h2><button class="link" data-a="tab" data-t="explore">Explore all</button></div><div class="row">' + picks.map(function (m) { return card(m); }).join("") + "</div></div>";
     if (ap) {
       var d = curDay(ap);
-      h += '<div class="sec"><div class="sechd"><h2 class="h2">Your course</h2><button class="link" data-a="tab" data-t="courses">All courses</button></div><button class="panel" data-a="course" data-id="' + ap.id + '" style="display:block;width:calc(100% - 2*var(--pad));text-align:left"><div class="eyebrow">Day ' + d.n + " of " + ap.days.length + '</div><div class="h3" style="margin-top:4px;font-size:18px">' + esc(ap.title) + '</div><div class="small" style="margin-top:2px">Today: ' + esc(d.title) + " · " + esc(d.theme) + '</div><div style="color:var(--sage)">' + dots(ap) + "</div></button></div>";
+      h += '<div class="sec"><div class="sechd"><h2 class="h2">Your course</h2><button class="link" data-a="tab" data-t="courses">All courses</button></div><button class="panel" data-a="course" data-id="' + ap.id + '" style="display:block;width:calc(100% - 2*var(--pad));text-align:left"><div class="eyebrow">Day ' + d.n + " of " + ap.days.length + '</div><div class="h3" style="margin-top:4px;font-size:18px">' + esc(ap.title) + '</div><div class="small" style="margin-top:2px">Today · ' + esc(d.title) + " · " + esc(d.theme) + '</div><div style="color:var(--sage)">' + dots(ap) + "</div></button></div>";
     } else {
       var sug = S.goals.indexOf("learn") >= 0 ? PATH.learn : PATH.mindful;
       h += '<div class="sec"><div class="sechd"><h2 class="h2">Start a course</h2><button class="link" data-a="tab" data-t="courses">See all</button></div>' + courseCard(sug) + "</div>";
     }
-    h += '<div class="sec"><div class="sechd"><h2 class="h2">Picked for you</h2></div><div class="row">' + forYou().map(function (m) { return card(m); }).join("") + "</div></div>";
     h += '<div class="sec"><div class="sechd"><h2 class="h2">Short on time</h2></div><div class="row">' + ["breathspace", "stop", "ground", "arrive", "sounds"].map(function (id) { return card(MED[id], "wide"); }).join("") + "</div></div>";
     var say = C.SAYINGS[Math.floor(Date.now() / 864e5) % C.SAYINGS.length];
     h += '<div class="sec"><div class="sechd"><h2 class="h2">Words to sit with</h2></div><div class="panel"><p class="quote">“' + esc(say[0]) + '”</p><p class="small">' + esc(say[1]) + "</p></div></div>";
@@ -304,21 +294,32 @@
     return out + "</div>";
   }
 
+  function collection(saved) {
+    var title = saved ? "Saved practices" : "What do you need?";
+    var items = saved ? S.saved.map(function (id) { return item(MED[id]); }) :
+      C.NEEDS.map(function (n) { return item(MED[n[1]], n[0]); });
+    var empty = '<div class="panel empty">Use the bookmark on any practice to keep it here.</div><div class="wrap"><button class="btn" data-a="tab" data-t="explore">Explore practices</button></div>';
+    return '<div class="page">' + pageHead(title) + '<h1 class="wrap h1">' + title +
+      '</h1><div class="list shelf">' + (items.join("") || empty) + '</div></div>';
+  }
+  function foldText(value) {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  }
   function viewExplore() {
     var h = '<div class="view"><div class="top"><h1 class="h1">Explore</h1></div>';
-    h += '<label class="search">' + ic("search") + '<input id="q" type="search" placeholder="Search practices, teachings, feelings" value="' + esc(ui.q) + '" autocomplete="off" enterkeyhint="search"><span class="sr">Search</span></label>';
+    h += '<label class="search">' + ic("search") + '<input id="q" type="search" placeholder="Search practices or guides" value="' + esc(ui.q) + '" autocomplete="off" enterkeyhint="search"><span class="sr">Search</span></label>';
     h += '<div id="exbody">' + exploreBody() + "</div>";
     return h + "</div>";
   }
   function exploreBody() {
-    var q = ui.q.trim().toLowerCase();
+    var q = foldText(ui.q.trim());
     if (q) {
       var words = q.split(/\s+/);
       var hit = C.MEDS.filter(function (m) {
-        var hay = (m.title + " " + m.pali + " " + m.about + " " + CAT[m.cat].name + " " + m.src).toLowerCase();
+        var hay = foldText([m.title,m.pali,m.about,CAT[m.cat].name,m.src,VOICE[m.voice].name].join(" "));
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       });
-      var ph = C.PATHS.filter(function (p) { var hay = (p.title + " " + p.desc).toLowerCase(); return words.every(function (w) { return hay.indexOf(w) >= 0; }); });
+      var ph = C.PATHS.filter(function (p) { var hay = foldText(p.title + " " + p.desc + " " + VOICE[p.voice].name); return words.every(function (w) { return hay.indexOf(w) >= 0; }); });
       if (!hit.length && !ph.length) return '<div class="empty">Nothing matches “' + esc(ui.q) + '”. Try “breath”, “sleep”, “anger” or “kindness”.</div>';
       return '<div class="list">' + ph.map(function (p) { return '<button class="item" data-a="course" data-id="' + p.id + '">' + artBox(pathArt(p), "course-" + p.id) + '<span class="tx"><div class="tt">' + esc(p.title) + '</div><div class="mm">Course · ' + esc(pathMeta(p)) + "</div></span>" + ic("right", "chev") + "</button>"; }).join("") + hit.map(function (m) { return item(m); }).join("") + "</div>";
     }
@@ -337,7 +338,7 @@
   }
 
   function viewCourses() {
-    var h = '<div class="view"><div class="top"><div><h1 class="h1">Courses</h1><p class="sub" style="margin-top:6px">Day-by-day programmes, each with a short talk and a guided sitting.</p></div></div>';
+    var h = '<div class="view courses"><div class="top"><div><h1 class="h1">Courses</h1><p class="sub" style="margin-top:6px">A short talk and a guided practice each day.</p></div></div>';
     var ap = activePath();
     var order = C.PATHS.slice().sort(function (a, b) { return (b === ap) - (a === ap); });
     return h + order.map(courseCard).join("") + "</div>";
@@ -345,7 +346,7 @@
 
   function viewCourse(p) {
     var cur = curDay(p), f = pathFrac(p);
-    var h = pageHead(p.title) + '<div class="dhero">' + artBox(pathArt(p), "course-" + p.id) + '<div class="fadeb"></div></div><div class="dbody"><div class="eyebrow">Course · ' + esc(pathMeta(p)) + '</div><h1 class="h1" style="margin-top:6px">' + esc(p.title) + '</h1><div class="meta"><span>' + ic("mic") + "Talks by " + esc(VOICE[p.voice].name) + "</span>" + (f > 0 ? "<span>" + Math.round(f * 100) + "% done</span>" : "") + '</div><div class="prose" style="margin-top:14px">' + paras(p.desc) + "</div>";
+    var h = pageHead(p.title) + '<div class="dhero">' + artBox(pathArt(p), "course-" + p.id) + '<div class="fadeb"></div></div><div class="dbody"><div class="eyebrow">Course · ' + esc(pathMeta(p)) + '</div><h1 class="h1" style="margin-top:6px">' + esc(p.title) + '</h1><div class="meta"><span>' + preview(p.voice) + "</span>" + (f > 0 ? "<span>" + Math.round(f * 100) + "% done</span>" : "") + '</div><div class="prose" style="margin-top:14px">' + paras(p.desc) + "</div>";
     if (p.levels) {
       h += '<div class="opt"><div class="lbl"><span>Length of each sitting</span></div><div class="seg">' + [["light", "15 min"], ["standard", "30 min"], ["full", "60 min"]].map(function (l) { return '<button data-a="level" data-v="' + l[0] + '" aria-pressed="' + (S.set.level === l[0]) + '">' + l[1] + "</button>"; }).join("") + "</div></div>";
     }
@@ -379,13 +380,18 @@
     }
     return o;
   }
+  function preview(id) {
+    var active = sample.playing && sample.voice === id;
+    return '<button class="voicechip" data-a="sample" data-v="' + id + '" aria-pressed="' + active + '"><i>' +
+      ic(active ? "pause" : "play") + "</i>" + (active ? "Stop preview" : "Hear " + esc(VOICE[id].name)) + "</button>";
+  }
   function viewMed(m) {
     var o = detailOpts(m), c = CAT[m.cat], ds = E.durations(m);
     var pace = Math.round(E.pace(m, o.min, o.guide) / 5) * 5;
-    var h = pageHead(m.title) + '<div class="dhero">' + artBox(medArt(m), m.id) + '<div class="fadeb"></div></div><div class="dbody"><button class="eyebrow" data-a="catpage" data-id="' + c.id + '">' + esc(c.name) + '</button><h1 class="h1" style="margin-top:6px">' + esc(m.title) + "</h1>" + (m.pali ? '<div class="pali">' + esc(m.pali) + "</div>" : "") +
-      '<div class="meta"><span>' + ic("clock") + esc(ds.length > 1 ? ds[0] + "–" + ds[ds.length - 1] + " min" : ds[0] + " min") + "</span><span>" + ic("mic") + "Guided by " + esc(VOICE[m.voice].name) + "</span>" + (doneMed(m.id) ? "<span>" + ic("check") + "Practised</span>" : "") + "</div>";
-    h += '<div class="prose" style="margin-top:14px"><p>' + esc(m.about) + "</p></div>";
-    if (m.care) h += '<div class="note">This is strong medicine. If you are grieving or feel unsteady, choose a gentler practice today.</div>';
+    var h = pageHead(m.title, m) + '<div class="dhero">' + artBox(medArt(m), m.id) + '<div class="fadeb"></div></div><div class="dbody"><button class="eyebrow" data-a="catpage" data-id="' + c.id + '">' + esc(c.name) + '</button><h1 class="h1" style="margin-top:6px">' + esc(m.title) + "</h1>" + (m.pali ? '<div class="pali">' + esc(m.pali) + "</div>" : "") +
+      '<div class="meta"><span>' + ic("clock") + esc(ds.length > 1 ? ds[0] + "–" + ds[ds.length - 1] + " min" : ds[0] + " min") + "</span>" + preview(m.voice) + (doneMed(m.id) ? "<span>" + ic("check") + "Practised</span>" : "") + "</div>";
+    h += '<div class="prose intro"><p>' + esc(m.about) + '</p></div>';
+    if (m.care) h += '<div class="note">This practice reflects on death. If you are grieving or feel unsteady, you may prefer a gentler practice today.</div>';
     h += '<div class="opt"><div class="lbl"><span>Length</span></div><div class="chips wrapx">' + ds.map(function (d) { return '<button class="chip" data-a="dmin" data-id="' + m.id + '" data-v="' + d + '" aria-pressed="' + (o.min === d) + '">' + d + " min</button>"; }).join("") + "</div></div>";
     h += '<div class="opt"><div class="lbl"><span>Voice guidance</span><span>' + (o.guide === "spacious" ? "More silence, " : "") + "about every " + (pace >= 60 ? (pace / 60).toFixed(pace % 60 ? 1 : 0) + " min" : pace + " sec") + '</span></div><div class="seg">' + ["more", "balanced", "spacious"].map(function (g) { return '<button data-a="dguide" data-id="' + m.id + '" data-v="' + g + '" aria-pressed="' + (o.guide === g) + '">' + GUIDE_LABEL[g] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="opt"><div class="lbl"><span>Background sound</span></div><div class="chips wrapx">' + AMBIENT.map(function (a) { return '<button class="chip" data-a="damb" data-id="' + m.id + '" data-v="' + a[0] + '" aria-pressed="' + (o.amb === a[0]) + '">' + a[1] + "</button>"; }).join("") + "</div></div>";
@@ -398,17 +404,18 @@
 
   function viewTimer() {
     var s = S.set;
-    var h = '<div class="view"><div class="top"><div><h1 class="h1">Timer</h1><p class="sub" style="margin-top:6px">Sit in silence, held by bells.</p></div></div>';
-    h += '<div class="panel" style="text-align:center;padding:28px 18px"><div style="display:flex;align-items:center;justify-content:center;gap:22px"><button class="iconbtn" data-a="tstep" data-v="-1" aria-label="Shorter">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button><div><div style="font-family:var(--display);font-size:72px;line-height:1;font-weight:350" aria-live="polite">' + s.tmin + '</div><div class="small">minutes</div></div><button class="iconbtn" data-a="tstep" data-v="1" aria-label="Longer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></div>';
+    var interval = s.tevery < s.tmin ? s.tevery : 0;
+    var h = '<div class="view timer"><div class="top"><div><h1 class="h1">Timer</h1><p class="sub" style="margin-top:6px">Set a quiet interval for yourself.</p></div></div>';
+    h += '<div class="panel timerface"><div style="display:flex;align-items:center;justify-content:center;gap:22px"><button class="iconbtn" data-a="tstep" data-v="-1" aria-label="Shorter">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button><div><div style="font-family:var(--display);font-size:72px;line-height:1;font-weight:350" aria-live="polite">' + s.tmin + '</div><div class="small">' + (s.tmin === 1 ? "minute" : "minutes") + '</div></div><button class="iconbtn" data-a="tstep" data-v="1" aria-label="Longer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></div>';
     h += '<div class="chips wrapx" style="justify-content:center;margin-top:20px">' + [5, 10, 15, 20, 30, 45, 60].map(function (m) { return '<button class="chip" data-a="tmin" data-v="' + m + '" aria-pressed="' + (s.tmin === m) + '">' + m + "</button>"; }).join("") + "</div></div>";
-    h += '<div class="wrap"><div class="opt"><div class="lbl"><span>Interval bell</span></div><div class="seg">' + [[0, "Off"], [5, "Every 5"], [10, "Every 10"], [15, "Every 15"]].map(function (x) { return '<button data-a="tevery" data-v="' + x[0] + '" aria-pressed="' + (s.tevery === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
+    h += '<div class="wrap"><div class="opt"><div class="lbl"><span>Interval bell</span></div><div class="seg">' + [[0, "Off"], [5, "Every 5"], [10, "Every 10"], [15, "Every 15"]].map(function (x) { return '<button data-a="tevery" data-v="' + x[0] + '" aria-pressed="' + (interval === x[0]) + '"' + (x[0] >= s.tmin ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="opt"><div class="lbl"><span>Background sound</span></div><div class="chips wrapx">' + AMBIENT.map(function (a) { return '<button class="chip" data-a="tamb" data-v="' + a[0] + '" aria-pressed="' + (s.tamb === a[0]) + '">' + a[1] + "</button>"; }).join("") + "</div></div>";
-    h += '<div style="margin-top:26px"><button class="btn" data-a="tstart">' + ic("bell") + "Start " + s.tmin + " minutes</button></div></div>";
+    h += '<div style="margin-top:26px"><button class="btn" data-a="tstart">' + ic("bell") + "Start " + s.tmin + (s.tmin === 1 ? " minute" : " minutes") + "</button></div></div>";
     return h + "</div>";
   }
 
   function viewYou() {
-    var h = '<div class="view"><div class="top"><h1 class="h1">You</h1></div>';
+    var h = '<div class="view"><div class="top"><h1 class="h1">You</h1><button class="iconbtn" data-a="saved" aria-label="Saved practices">' + ic("bookmark") + '</button></div>';
     h += '<div class="stats"><div class="stat"><b>' + streak() + '</b><span>Day streak</span></div><div class="stat"><b>' + Math.round(minutesTotal()) + '</b><span>Minutes</span></div><div class="stat"><b>' + S.log.length + "</b><span>Sessions</span></div></div>";
     var ds = daysSet(), cells = "", d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - 104);
     for (var i = 0; i < 105; i++) { var v = ds[dkey(d)] || 0; cells += '<i class="' + (v >= 30 ? "l3" : v >= 10 ? "l2" : v > 0 ? "l1" : "") + '" title="' + esc(d.toDateString()) + '"></i>'; d.setDate(d.getDate() + 1); }
@@ -419,7 +426,7 @@
     h += '<div class="group"><div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Appearance</div></span><div class="seg" style="width:100%">' + [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(function (x) { return '<button data-a="theme" data-v="' + x[0] + '" aria-pressed="' + (S.set.theme === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Voice guidance</div><div class="mm">How often the voice speaks during a practice</div></span><div class="seg" style="width:100%">' + ["more", "balanced", "spacious"].map(function (g) { return '<button data-a="sguide" data-v="' + g + '" aria-pressed="' + (S.set.guide === g) + '">' + GUIDE_LABEL[g] + "</button>"; }).join("") + "</div></div>";
     h += '<div class="srow" style="flex-wrap:wrap"><span class="tx"><div class="tt">Captions</div><div class="mm">Show the words while the voice speaks</div></span><div class="seg" style="width:100%"><button data-a="caps" data-v="1" aria-pressed="' + !!S.set.captions + '">On</button><button data-a="caps" data-v="0" aria-pressed="' + !S.set.captions + '">Off</button></div></div></div>';
-    h += '<div class="group"><button class="srow" data-a="voices"><span class="tx"><div class="tt">Meet the voices</div><div class="mm">Five narrators, one for each kind of practice</div></span>' + ic("right") + '</button><button class="srow" data-a="about"><span class="tx"><div class="tt">About Heartwood</div><div class="mm">Sources, voices and care</div></span>' + ic("right") + '</button><button class="srow" data-a="reset"><span class="tx"><div class="tt" style="color:var(--accent)">' + (ui.resetArm ? "Tap again to clear everything" : "Reset progress") + '</div><div class="mm">' + (ui.resetArm ? "This cannot be undone" : "Clears your history, course progress and journal on this device") + '</div></span></button></div></div>';
+    h += '<div class="group"><button class="srow" data-a="voices"><span class="tx"><div class="tt">Meet the voices</div><div class="mm">Five narrators, one for each kind of practice</div></span>' + ic("right") + '</button><button class="srow" data-a="about"><span class="tx"><div class="tt">About Heartwood</div><div class="mm">Sources, voices and care</div></span>' + ic("right") + '</button><button class="srow" data-a="reset"><span class="tx"><div class="tt" style="color:var(--accent)">' + (ui.resetArm ? "Tap again to clear everything" : "Reset progress") + '</div><div class="mm">' + (ui.resetArm ? "This cannot be undone" : "Clears your history, bookmarks, course progress and journal") + '</div></span></button></div></div>';
     return h + "</div>";
   }
   function jentry(e) {
@@ -431,11 +438,11 @@
     return '<div class="page">' + pageHead("Journal") + '<div class="wrap" style="padding-top:4px"><h1 class="h1">Journal</h1></div><div class="group" style="margin-top:18px">' + js.map(jentry).join("") + "</div></div>";
   }
   function viewVoices() {
-    var h = '<div class="page">' + pageHead("Voices") + '<div class="wrap" style="padding-top:4px"><h1 class="h1">Meet the voices</h1><p class="sub" style="margin-top:8px">Each kind of practice has its own narrator, so a voice comes to mean a way of practising. Every voice is recorded into the app and works with no connection.</p></div><div class="list" style="margin-top:20px">';
+    var h = '<div class="page">' + pageHead("Voices") + '<div class="wrap" style="padding-top:4px"><h1 class="h1">Meet the voices</h1><p class="sub" style="margin-top:8px">Listen to each guide, then search by name in Explore to find their practices. All five voices work offline.</p></div><div class="list" style="margin-top:20px">';
     Object.keys(VOICE).forEach(function (k) {
       var v = VOICE[k], cats = C.CATS.filter(function (c) { return c.voice === k; }).map(function (c) { return c.name; });
       var paths = C.PATHS.filter(function (p) { return p.voice === k; }).map(function (p) { return p.title; });
-      h += '<button class="item" data-a="sample" data-v="' + k + '"><span class="art" style="width:56px;height:56px;border-radius:50%">' + art(["mist", "bloom", "ridge", "dusk", "tide", "night"][Object.keys(VOICE).indexOf(k) % 6], "voice-" + k) + '</span><span class="tx"><div class="tt">' + esc(v.name) + '</div><div class="mm">' + esc(v.desc) + '</div><div class="mm">' + esc(cats.concat(paths).join(" · ")) + '</div></span><span class="iconbtn" style="width:38px;height:38px">' + ic(sample.voice === k && sample.playing ? "pause" : "play") + "</span></button>";
+      h += '<button class="item" data-a="sample" data-v="' + k + '"><span class="art" style="width:56px;height:56px;border-radius:50%">' + art("mist", "voice-" + k) + '</span><span class="tx"><div class="tt">' + esc(v.name) + '</div><div class="mm">' + esc(v.desc) + '</div><div class="mm">' + esc(cats.concat(paths).join(" · ")) + '</div></span><span class="iconbtn" style="width:38px;height:38px">' + ic(sample.voice === k && sample.playing ? "pause" : "play") + "</span></button>";
     });
     return h + '</div><p class="small wrap" style="margin-top:18px">The voices are made with Kokoro, an open speech model, and are not recordings of real people.</p></div>';
   }
@@ -444,18 +451,21 @@
     h += "<p style=\"margin-top:16px\">Heartwood is a meditation companion rooted in the Buddha's teaching. The practices come from the early discourses of the Pali Canon and from the living traditions that grew from them: Theravāda, Zen and Tibetan. Each practice names its source, so you can read further.</p>";
     h += "<p><b>The voices.</b> Narration is generated with Kokoro, an open-source speech model released under the Apache 2.0 licence, and recorded into the app. The narrators are synthetic voices, not recordings of real people. Everything plays offline.</p>";
     h += "<p><b>The sounds.</b> The bells, rain, ocean, stream and night sounds are synthesised for Heartwood.</p>";
-    h += "<p><b>Your data.</b> Your history, course progress and journal stay on this device. Nothing is sent anywhere.</p>";
+    h += "<p><b>Your data.</b> Your saved practices, history, course progress and journal stay on this device. Nothing is sent anywhere.</p>";
     h += "<p><b>Care.</b> Meditation can bring up strong feelings. Heartwood is not a substitute for medical or mental health care. If you are in crisis, call or text 988 in the US, or your local emergency number.</p>";
     h += '<p class="small">Typefaces: Newsreader and Instrument Sans, SIL Open Font Licence.</p></div></div>';
     return h;
   }
-  function pageHead(t) { return '<div class="pagehd"><button class="iconbtn" data-a="back" aria-label="Back">' + ic("left") + '</button><div class="t">' + esc(t) + '</div><span style="width:42px"></span></div>'; }
+  function pageHead(t, med) {
+    var saved = med && S.saved.indexOf(med.id) >= 0;
+    var button = med ? '<button class="iconbtn bookmark" data-a="bookmark" data-id="' + med.id + '" aria-label="Save practice" aria-pressed="' + saved + '">' + ic("bookmark") + '</button>' : '<span style="width:44px"></span>';
+    return '<div class="pagehd"><button class="iconbtn" data-a="back" aria-label="Back">' + ic("left") + '</button><div class="t">' + esc(t) + "</div>" + button + "</div>"; }
 
   /* ---------------- onboarding ---------------- */
   function viewOnb() {
-    var st = ui.onb, h = '<div class="onb"><div class="in">';
+    var st = ui.onb, h = '<div class="onb' + (!st ? ' landing' : '') + '"><div class="in">';
     if (st === 0) {
-      h += '<div class="welcome">' + artBox("mist", "welcome") + '<div class="ov"></div><div class="logo">' + LOGO + 'Heartwood</div><h1 class="h1" style="margin-top:14px;font-size:38px;color:#fff">Meditation rooted in the Buddha\'s teaching</h1><p style="margin-top:10px;opacity:.92;font-size:16.5px">Calm, guided practices for every part of the day, with courses that teach you as you go.</p></div><div style="margin-top:22px"><button class="btn" data-a="onb" data-v="1">Get started</button><button class="btn ghost" style="margin-top:10px" data-a="onbskip">I have practised before, skip</button></div>';
+      h += '<div class="welcome">' + artBox("mist", "welcome") + '<div class="ov"></div><div class="logo">' + LOGO + 'Heartwood</div><div class="welcome-copy"><h1 class="h1">A place to<br><em>be still.</em></h1><p>Guided meditations and courses rooted in Buddhist tradition. Listen anywhere, even offline.</p><button class="btn" data-a="onb" data-v="1">Get started ' + ic("right") + '</button><button class="skipintro" data-a="onbskip">Skip to practices</button></div></div>';
     } else if (st === 1) {
       h += '<div class="stepper"><i class="on"></i><i></i></div><h1 class="h1">What brings you here?</h1><p class="sub" style="margin-top:8px">Choose as many as you like. It shapes what you see first.</p><div class="pick">' + GOALS.map(function (g) { var on = S.goals.indexOf(g[0]) >= 0; return '<button data-a="goal" data-v="' + g[0] + '" aria-pressed="' + on + '"><span class="em">' + artBox(g[2], "goal-" + g[0]) + "</span>" + esc(g[1]) + '<span class="ck">' + ic("check") + "</span></button>"; }).join("") + '</div><div style="margin-top:auto;padding-top:22px"><button class="btn" data-a="onb" data-v="2">Continue</button></div>';
     } else {
@@ -473,6 +483,7 @@
       if (top.type === "med") h = viewMed(MED[top.id]);
       else if (top.type === "course") h = viewCourse(PATH[top.id]);
       else if (top.type === "day") h = viewDay(PATH[top.id], PATH[top.id].days[top.n - 1]);
+      else if (top.type === "saved" || top.type === "needs") h = collection(top.type === "saved");
       else if (top.type === "journal") h = viewJournal();
       else if (top.type === "voices") h = viewVoices();
       else if (top.type === "about") h = viewAbout();
@@ -481,9 +492,11 @@
     }
     var tabs = [["today", "Today", "sun"], ["explore", "Explore", "compass"], ["courses", "Courses", "path"], ["timer", "Timer", "timer"], ["you", "You", "user"]];
     h += '<nav class="tabbar" aria-label="Sections">' + tabs.map(function (t) { return '<button class="tab" data-a="tab" data-t="' + t[0] + '"' + (nav.tab === t[0] ? ' aria-current="page"' : "") + ">" + ic(t[2]) + t[1] + "</button>"; }).join("") + "</nav>";
-    if (!S.onboarded) h += viewOnb();
+    if (!S.onboarded) h = viewOnb();
     root.innerHTML = h;
     var q = $("#q"); if (q) q.addEventListener("input", function () { ui.q = q.value; $("#exbody").innerHTML = exploreBody(); });
+    var selected = $('.chips [data-a="cat"][aria-pressed="true"]');
+    if (selected) selected.parentElement.scrollLeft = Math.max(0, selected.offsetLeft - 30);
     onScroll();
   }
   function onScroll() { var hd = $(".pagehd"); if (hd) hd.classList.toggle("solid", window.scrollY > 180); }
@@ -533,14 +546,31 @@
       bl.forEach(function (b, i) { B[b] = bufs[gl.length + i]; });
       var parts = [], cur = 0, caps = [];
       plan.events.forEach(function (e) {
-        var data;
-        if (e.bell) data = B[e.bell];
-        else { var c = A.clips[e.g] && A.clips[e.g][e.i]; if (!c) return; data = G[e.g].subarray(c[0], c[0] + c[1]); }
-        var frames = data.length / FRB;
-        var start = Math.max(cur, Math.round(e.t / E.FR));
+        var start = Math.max(cur, Math.round(e.t / E.FR)), frames;
         parts = parts.concat(silence(start - cur));
-        parts.push(data);
-        if (!e.bell) caps.push({ a: start * E.FR, b: (start + frames) * E.FR, text: e.text, cue: e.cue });
+        if (e.bell) {
+          parts.push(B[e.bell]);
+          frames = B[e.bell].length / FRB;
+        } else {
+          var c = A.clips[e.g] && A.clips[e.g][e.i];
+          if (!c || G[e.g].length < c[0] + c[1]) throw Error("Incomplete recording. Please try again.");
+          var data = G[e.g].subarray(c[0], c[0] + c[1]);
+          var breaks = (A.phrasing && A.phrasing[e.g] && A.phrasing[e.g][e.i]) || [];
+          var lines = e.text.replace(/\s+~\s+/g, "\n").replace(/([.?!]) +/g, "$1\n").split("\n");
+          var offset = 0, removed = 0, from = start;
+          // Preserve whole paragraphs in the talk reader, shorter lines in practice.
+          var split = !plan.talk && lines.length === breaks.length + 1;
+          breaks.forEach(function (pair, i) {
+            var at = pair[0], cut = pair[1], to = start + at - removed;
+            if (split) caps.push({ a: from * E.FR, b: to * E.FR, text: lines[i], cue: e.cue });
+            parts.push(data.subarray(offset * FRB, at * FRB));
+            offset = at + cut; removed += cut; from = to;
+          });
+          parts.push(data.subarray(offset * FRB));
+          frames = c[2] - removed;
+          caps.push({ a: (split ? from : start) * E.FR, b: (start + frames) * E.FR,
+            text: split ? lines[lines.length - 1] : e.text, cue: e.cue });
+        }
         cur = start + frames;
       });
       var endF = Math.round(plan.length / E.FR);
@@ -575,7 +605,7 @@
     stopSample();
     primeAudio();
     startAmbient(o.amb);
-    ses = o; ses.state = "loading"; ses.url = null; ses.capOn = S.set.captions; ses.max = 0; ses.ended = false;
+    ses = o; ses.state = "loading"; ses.url = null; ses.capOn = S.set.captions; ses.para = -1; ses.max = 0; ses.drag = false; ses.ended = false;
     drawPlayer();
     assemble(o.plan).then(function (r) {
       if (ses !== o) return;
@@ -587,17 +617,17 @@
       drawPlayer();
       setMedia();
       var p = voiceEl.play();
-      if (p && p.then) p.then(function () { if (ses === o) { ses.state = "playing"; drawPlayer(); } }).catch(function () { if (ses === o) { ses.state = "paused"; drawPlayer(); } });
+      if (p && p.then) p.then(function () { if (ses === o) { ses.state = "playing"; drawPlayer(); } }).catch(function () { if (ses === o) { ses.state = "paused"; ambEl.pause(); drawPlayer(); } });
       else { ses.state = "playing"; drawPlayer(); }
     }).catch(function (err) {
       if (ses !== o) return;
-      ses.state = "error"; ses.err = String(err && err.message || err); drawPlayer();
+      ambEl.pause(); ses.state = "error"; ses.err = String(err && err.message || err); drawPlayer();
     });
   }
   function setMedia() {
     if (!("mediaSession" in navigator) || !ses) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: ses.title, artist: "Heartwood" + (ses.voice ? " · " + VOICE[ses.voice].name : ""), album: ses.sub || "Heartwood", artwork: [{ src: "icon.png", sizes: "1024x1024", type: "image/png" }] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: ses.title, artist: "Heartwood" + (ses.voice ? " · " + VOICE[ses.voice].name : ""), album: ses.sub || "Heartwood", artwork: [{ src: artwork(ses.art, ses.seed), type: "image/webp" }] });
       navigator.mediaSession.setActionHandler("play", function () { resume(); });
       navigator.mediaSession.setActionHandler("pause", function () { pause(); });
       navigator.mediaSession.setActionHandler("seekbackward", function () { seek(-15); });
@@ -605,6 +635,11 @@
       try { navigator.mediaSession.setActionHandler("stop", function () { endSession(false); }); } catch (e) {}
     } catch (e) {}
   }
+  voiceEl.addEventListener("error", function () {
+    if (ses && ses.url && voiceEl.src === ses.url) {
+      ambEl.pause(); ses.state = "error"; ses.err = "Please try again."; drawPlayer();
+    }
+  });
   function pause() { if (!ses || ses.state === "loading") return; voiceEl.pause(); ambEl.pause(); }
   function resume() {
     if (!ses || !ses.url) return;
@@ -628,14 +663,14 @@
     var t = voiceEl.currentTime || 0, L = ses.length || 1;
     ses.max = Math.max(ses.max || 0, t);
     var r = $("#pr"); if (r && !ses.drag) { r.value = String(Math.round(t / L * 1000)); r.style.setProperty("--p", (t / L * 100).toFixed(2) + "%"); }
-    var a = $("#pt1"), b = $("#pt2"); if (a) a.textContent = clock(t); if (b) b.textContent = "-" + clock(L - t);
+    var a = $("#pt1"), b = $("#pt2"); if (!ses.drag) { if (a) a.textContent = clock(t); if (b) b.textContent = "-" + clock(L - t); }
     if (ses.kind === "talk") {
       var idx = -1; ses.caps.forEach(function (c, i) { if (t >= c.a - 0.3) idx = i; });
       if (idx !== ses.para) {
         ses.para = idx;
         var ps = document.querySelectorAll(".reader p");
         for (var i = 0; i < ps.length; i++) ps[i].classList.toggle("on", i === idx);
-        if (ps[idx]) ps[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+        if (ps[idx]) ps[idx].scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }
       return;
     }
@@ -644,8 +679,7 @@
     var txt = cur && ses.capOn ? plain(cur.text) : "";
     if (cap.getAttribute("data-t") !== txt) {
       cap.setAttribute("data-t", txt);
-      cap.classList.add("off");
-      setTimeout(function () { if (cap.getAttribute("data-t") === txt) { cap.textContent = txt; cap.classList.toggle("off", !txt); } }, 350);
+      cap.textContent = txt; cap.scrollTop = 0; cap.classList.toggle("off", !txt);
     }
   }
   function syncCtl() {
@@ -655,15 +689,16 @@
 
   var pel = null;
   function drawPlayer() {
+    root.inert = !!ses;
     if (!ses) { if (pel) { pel.remove(); pel = null; } document.body.style.overflow = ""; return; }
-    if (!pel) { pel = document.createElement("div"); pel.className = "player"; pel.setAttribute("role", "dialog"); pel.setAttribute("aria-label", ses.title); document.body.appendChild(pel); document.body.style.overflow = "hidden"; }
+    if (!pel) { pel = document.createElement("div"); pel.className = "player"; pel.setAttribute("role", "dialog"); pel.setAttribute("aria-modal", "true"); pel.setAttribute("aria-label", ses.title); document.body.appendChild(pel); document.body.style.overflow = "hidden"; }
     var mid;
     if (ses.state === "loading") mid = '<div class="orbwrap"><div class="loading"><div class="spin"></div>Preparing your session</div></div>';
     else if (ses.state === "error") mid = '<div class="orbwrap"><div class="loading" style="text-align:center;padding:0 20px">The audio could not be loaded.<br><span style="font-size:13px;opacity:.75">' + esc(ses.err || "") + '</span><button class="btn small" style="margin-top:10px;background:#fff;color:#14201b" data-a="retry">Try again</button></div></div>';
     else if (ses.kind === "talk") mid = '<div class="reader">' + ses.caps.map(function (c) { return "<p>" + esc(c.text) + "</p>"; }).join("") + "</div>";
     else mid = '<div class="orbwrap"><div class="orb"></div></div><div id="cap" class="cap off" aria-live="polite" data-t=""></div>';
     var ready = ses.state !== "loading" && ses.state !== "error";
-    pel.innerHTML = '<div class="bg">' + artBox(ses.art, ses.seed) + '</div><div class="in"><div class="ph"><button class="pbtn" data-a="pclose" aria-label="End session">' + ic("x") + '</button><div class="ptitle"><b>' + esc(ses.title) + "</b><span>" + esc(ses.sub || "") + '</span></div><span style="width:44px"></span></div>' + mid +
+    pel.innerHTML = '<div class="bg">' + artBox(ses.art, ses.seed) + '</div><div class="in"><div class="ph"><button class="pbtn" data-a="pclose" aria-label="End session">' + ic("x") + '</button><div class="ptitle"><b>' + esc(ses.title) + "</b><span>" + esc((ses.sub || "") + (ses.voice ? " · " + VOICE[ses.voice].name : "")) + '</span></div><span style="width:44px"></span></div>' + mid +
       (ready ? '<div class="pbar"><input id="pr" type="range" min="0" max="1000" value="0" aria-label="Position"><div class="ptimes"><span id="pt1">0:00</span><span id="pt2">-' + clock(ses.length || 0) + '</span></div></div><div class="pctl"><button class="skip" data-a="pseek" data-v="-15" aria-label="Back 15 seconds">' + ic("back15") + '</button><button id="pmain" class="main" data-a="ptoggle" aria-label="Play">' + ic("play") + '</button><button class="skip" data-a="pseek" data-v="15" aria-label="Forward 15 seconds">' + ic("fwd15") + "</button></div>" +
         (ses.kind === "talk" || ses.kind === "timer" ? "" : '<div class="pfoot"><button data-a="pcaps" aria-pressed="' + !!ses.capOn + '">' + (ses.capOn ? "Captions on" : "Captions off") + "</button></div>") : "") + "</div>";
     var r = $("#pr");
@@ -676,7 +711,7 @@
 
   function endSession(complete) {
     if (!ses) return;
-    var s = ses, el = complete ? s.length : elapsed();
+    var s = ses, el = s.state === "error" || s.state === "loading" ? 0 : complete ? s.length : elapsed();
     ses = null;
     voiceEl.pause(); ambEl.pause();
     try { voiceEl.removeAttribute("src"); voiceEl.load(); } catch (e) {}
@@ -684,7 +719,7 @@
     if ("mediaSession" in navigator) try { navigator.mediaSession.metadata = null; } catch (e) {}
     drawPlayer();
     var mins = Math.round(el / 6) / 10;
-    var counts = s.kind === "talk" ? el >= s.length * 0.8 : el >= 60;
+    var counts = s.kind === "talk" ? el > 0 && el >= s.length * 0.8 : el >= 60;
     if (s.kind === "talk") {
       if (counts && s.key) { S.done[s.key] = 1; S.active = s.pathId; save(); toast("Talk complete"); }
       rerender(); return;
@@ -700,14 +735,14 @@
 
   var fel = null;
   function drawFinish() {
-    var f = ui.finish;
+    var f = ui.finish; root.inert = !!f;
     if (!f) { if (fel) { fel.remove(); fel = null; } return; }
-    if (!fel) { fel = document.createElement("div"); fel.className = "finish"; document.body.appendChild(fel); }
+    if (!fel) { fel = document.createElement("div"); fel.className = "finish"; fel.setAttribute("role","dialog"); fel.setAttribute("aria-label","Reflection"); document.body.appendChild(fel); }
     var st = streak(), circ = 2 * Math.PI * 54;
     var q = f.med ? f.med.ask : "What did you notice while you sat?";
     fel.innerHTML = '<div class="in"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--soft)" stroke-width="6"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(--sage)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><b>' + f.mins + '</b></div><div style="text-align:center"><div class="eyebrow">' + (f.mins === 1 ? "minute" : "minutes") + ' of practice</div><h1 class="h1" style="margin-top:8px">' + (st > 1 ? st + " days in a row" : "Well done") + '</h1><p class="sub" style="margin-top:8px">' + esc(f.med ? f.med.title : "Silent sitting") + "</p></div>" +
       '<div class="opt" style="margin-top:28px"><div class="lbl"><span>How do you feel?</span></div><div class="moods">' + MOODS.map(function (m) { return '<button class="mood" data-a="mood" data-v="' + m[0] + '" aria-pressed="' + (f.mood === m[0]) + '">' + moodIc(m[0]) + m[1] + "</button>"; }).join("") + "</div></div>" +
-      '<div class="opt"><div class="lbl"><span>Reflect</span></div><p class="prose" style="font-family:var(--display);font-size:19px;margin-bottom:12px">' + esc(q) + '</p><textarea class="journal" id="jt" placeholder="Write a few words for your journal (optional)">' + esc(f.text) + "</textarea></div>" +
+      '<div class="opt"><div class="lbl"><span>Reflect</span></div><p class="prose" style="font-family:var(--display);font-size:19px;margin-bottom:12px">' + esc(q) + '</p><textarea class="journal" id="jt" aria-label="Journal reflection" placeholder="Write a few words for your journal (optional)">' + esc(f.text) + "</textarea></div>" +
       '<div style="margin-top:22px"><button class="btn" data-a="fsave">Done</button></div></div>';
     var jt = $("#jt"); if (jt) jt.addEventListener("input", function () { f.text = jt.value; });
   }
@@ -717,16 +752,30 @@
   function playSample(v) {
     if (sample.voice === v && sample.playing) { stopSample(); rerender(); return; }
     stopSample();
-    sample.voice = v; sample.playing = true; rerender();
-    var p = prevEl.play(); if (p && p.catch) p.catch(noop); // keep the tap's permission
+    var request = sample = { voice: v, playing: true, url: null };
+    function failed() {
+      if (request !== sample || !request.playing) return;
+      stopSample(); rerender(); toast("That sample could not be played.");
+    }
+    rerender();
+    if (silFrame) {
+      if (!silentURL) silentURL = URL.createObjectURL(new Blob(silence(42), { type: "audio/mpeg" }));
+      prevEl.src = silentURL; prevEl.play().catch(noop);
+    }
     assemble(E.planSample(v)).then(function (r) {
-      if (sample.voice !== v || !sample.playing) return;
-      sample.url = URL.createObjectURL(r.blob); prevEl.src = sample.url;
-      var q = prevEl.play(); if (q && q.catch) q.catch(function () { sample.playing = false; rerender(); });
-    }).catch(function () { sample.playing = false; toast("That sample could not be played."); rerender(); });
+      if (sample !== request || !request.playing) return;
+      request.url = URL.createObjectURL(r.blob); prevEl.src = request.url;
+      return prevEl.play();
+    }).catch(failed);
   }
-  function stopSample() { if (sample.playing || sample.url) { prevEl.pause(); if (sample.url) URL.revokeObjectURL(sample.url); sample.url = null; sample.playing = false; } }
-  prevEl.addEventListener("ended", function () { sample.playing = false; if (nav.stack.length && nav.stack[nav.stack.length - 1].type === "voices") rerender(); });
+  function stopSample() {
+    sample.playing = false; prevEl.pause();
+    if (sample.url) URL.revokeObjectURL(sample.url);
+    sample.url = null;
+  }
+  prevEl.addEventListener("ended", function () {
+    if (sample.url && prevEl.src === sample.url) { stopSample(); rerender(); }
+  });
 
   /* ---------------- starting things ---------------- */
   function startMed(m, min, guide, amb, extra) {
@@ -747,18 +796,25 @@
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-a]"); if (!b || b.disabled) return;
     var a = b.getAttribute("data-a"), id = b.getAttribute("data-id"), v = b.getAttribute("data-v");
+    if (a !== "sample" && sample.playing) { stopSample(); if (a === "bookmark") rerender(); }
     switch (a) {
       case "tab": tab(b.getAttribute("data-t")); break;
+      case "needs": case "saved": go({ type: a }); break;
+      case "bookmark":
+        var found = S.saved.indexOf(id);
+        if (found < 0) S.saved.unshift(id); else S.saved.splice(found, 1);
+        save(); $(".bookmark").setAttribute("aria-pressed", String(found < 0));
+        toast(found < 0 ? "Practice saved" : "Removed from saved"); break;
       case "back": back(); break;
       case "med": go({ type: "med", id: id }); break;
       case "course": go({ type: "course", id: id }); break;
       case "day": go({ type: "day", id: id, n: +b.getAttribute("data-n") }); break;
-      case "cat": ui.cat = id; if (nav.tab !== "explore" || nav.stack.length) { nav.tab = "explore"; nav.stack = []; render(); window.scrollTo(0, 0); } else { $("#exbody").innerHTML = exploreBody(); } break;
+      case "cat":
       case "catpage": ui.cat = id; ui.q = ""; nav.tab = "explore"; nav.stack = []; render(); window.scrollTo(0, 0); break;
-      case "pick": var pk = todayPick(); if (pk.kind === "talk") startTalk(pk.p, pk.d); else if (pk.kind === "sit") startSit(pk.p, pk.d, pk.i); else { var po = detailOpts(pk.m); startMed(pk.m, pk.min, po.guide, po.amb); } break;
+      case "pick": var pk = ui.pick || todayPick(); if (pk.kind === "talk") startTalk(pk.p, pk.d); else if (pk.kind === "sit") startSit(pk.p, pk.d, pk.i); else { var po = detailOpts(pk.m); startMed(pk.m, pk.min, po.guide, po.amb); } break;
       case "dmin": detailOpts(MED[id]).min = +v; rerender(); break;
       case "dguide": detailOpts(MED[id]).guide = v; rerender(); break;
-      case "damb": detailOpts(MED[id]).amb = v; if (v !== "none" && MED[id].cat !== "sleep") { S.set.ambient = v; save(); } rerender(); break;
+      case "damb": detailOpts(MED[id]).amb = v; if (MED[id].cat !== "sleep") { S.set.ambient = v; Object.keys(ui.detail).forEach(function (k) { if (MED[k].cat !== "sleep") ui.detail[k].amb = v; }); save(); } rerender(); break;
       case "begin": var m = MED[id], o = detailOpts(m); S.set.last[id] = o.min; save(); startMed(m, o.min, o.guide, o.amb); break;
       case "talk": startTalk(PATH[id], PATH[id].days[+b.getAttribute("data-n") - 1]); break;
       case "sit": startSit(PATH[id], PATH[id].days[+b.getAttribute("data-n") - 1], +b.getAttribute("data-i")); break;
@@ -767,12 +823,16 @@
       case "tmin": S.set.tmin = +v; save(); rerender(); break;
       case "tevery": S.set.tevery = +v; save(); rerender(); break;
       case "tamb": S.set.tamb = v; save(); rerender(); break;
-      case "tstart": begin({ kind: "timer", plan: E.planTimer(S.set.tmin, S.set.tevery), title: "Silent sitting", sub: S.set.tmin + " min" + (S.set.tevery ? " · bell every " + S.set.tevery : ""), art: "mist", seed: "timer", amb: S.set.tamb }); break;
+      case "tstart":
+        var interval = S.set.tevery < S.set.tmin ? S.set.tevery : 0;
+        begin({ kind: "timer", plan: E.planTimer(S.set.tmin, interval), title: "Silent sitting",
+          sub: S.set.tmin + " min" + (interval ? " · bell every " + interval + " min" : ""),
+          art: "mist", seed: "timer", amb: S.set.tamb }); break;
       case "ptoggle": if (ses && ses.state === "playing") pause(); else resume(); break;
       case "pseek": seek(+v); break;
       case "pcaps": if (ses) { ses.capOn = !ses.capOn; S.set.captions = ses.capOn; save(); b.setAttribute("aria-pressed", String(ses.capOn)); b.textContent = ses.capOn ? "Captions on" : "Captions off"; tick(); } break;
-      case "pclose": if (ses) { if (ses.state === "loading" || ses.state === "error") { ses = null; voiceEl.pause(); ambEl.pause(); drawPlayer(); } else endSession(false); } break;
-      case "retry": if (ses) { var o2 = ses; ses = null; begin(o2); } break;
+      case "pclose": endSession(false); break;
+      case "retry": if (ses) { var o2 = ses; endSession(false); begin(o2); } break;
       case "mood": if (ui.finish) { ui.finish.mood = ui.finish.mood === v ? "" : v; var t = $("#jt"); if (t) ui.finish.text = t.value; drawFinish(); } break;
       case "fsave":
         var f = ui.finish;
@@ -787,7 +847,7 @@
       case "sample": playSample(v); break;
       case "reset":
         if (!ui.resetArm) { ui.resetArm = true; rerender(); setTimeout(function () { if (ui.resetArm) { ui.resetArm = false; if (!nav.stack.length && nav.tab === "you") rerender(); } }, 6000); break; }
-        ui.resetArm = false; var keep = S.set; S = fresh(); S.set = keep; S.onboarded = true; save(); rerender(); toast("Progress cleared");
+        ui.resetArm = false; var keep = S.set; S = fresh(); S.set = keep; S.set.last = {}; ui.detail = {}; S.onboarded = true; save(); rerender(); toast("Progress cleared");
         break;
       case "onb": ui.onb = +v; render(); break;
       case "onbskip": S.onboarded = true; S.exp = "regular"; save(); render(); break;
@@ -798,7 +858,7 @@
   });
   document.addEventListener("keydown", function (e) {
     if (!ses || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
-    if (e.key === " ") { e.preventDefault(); if (ses.state === "playing") pause(); else resume(); }
+    if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); if (ses.state === "playing") pause(); else resume(); }
     else if (e.key === "ArrowLeft") seek(-15);
     else if (e.key === "ArrowRight") seek(15);
     else if (e.key === "Escape") endSession(false);

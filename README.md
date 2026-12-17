@@ -1,6 +1,6 @@
 # Heartwood Meditation
 
-Guided Buddhist meditation for iPhone. 56 narrated practices in eight collections (Mindfulness, Calm and focus, Insight, The heart, The great reflections, The Buddha's path, Hard moments, Sleep), seven day-by-day courses with a spoken talk for every day, a meditation timer with bells and background sounds, a journal, and streaks. Every voice, bell and sound is bundled in the app, so it works fully offline and collects no data.
+Guided Buddhist meditation for iPhone. 56 narrated practices in eight collections (Mindfulness, Calm and focus, Insight, The heart, The great reflections, The Buddha's path, Hard moments, Sleep), seven day-by-day courses with a spoken talk for every day, a meditation timer with bells and background sounds, a journal, and streaks. The iPhone build includes five synthetic voices, bells, sounds, illustrations and fonts for offline use. Listeners can preview a guide on a practice, search by guide name and bookmark practices on the device.
 
 The app is a small web app in `www/` packaged as a native iOS app with [Capacitor](https://capacitorjs.com).
 
@@ -28,10 +28,10 @@ The app is a small web app in `www/` packaged as a native iOS app with [Capacito
 ## Everyday commands
 
 ```bash
-npm install
+npm ci
 npm test                      # check every screen and practice
 npm run serve                 # try the app in a browser at http://localhost:8080
-npm run ios:setup             # first time only: create the Xcode project
+npm run ios:setup             # create or refresh the iPhone project
 npm run sync                  # after any change in www/: copy it into the iOS project
 npm run open                  # open Xcode
 ```
@@ -40,6 +40,7 @@ npm run open                  # open Xcode
 
 - **Five narrators**, one for each kind of practice: Willow (mindfulness and calm), Linden (insight), Rowan (the heart), Juniper (hard moments, the reflections and the Buddha's path) and Hazel (sleep). Each course's talks have a narrator too.
 - They are recorded with [Kokoro](https://github.com/hexgrad/kokoro), an open-weight speech model under the Apache 2.0 licence, which allows commercial use. Only Kokoro's strongest voices are used. Sentences are read together so the intonation flows, then the pauses between them are widened, the pace is slowed a little, and a light EQ and a small, soft room are added so the voice sounds less dry. Recording is free and runs on your own computer; nothing is paid per use, and the app needs no internet.
+- **Pacing and captions.** The audio index finds runs of silent MP3 frames, matches them to sentence boundaries and trims selected pauses at playback. Questions and practice instructions get more room than connected sentences. Explicit contemplation breaks stay intact. Uncertain matches keep the original take. Previews, captions and session duration use the same timing. Run `npm run index` after editing the recordings and `npm run check:audio` before shipping.
 - **The voice speaks often.** Between the main passages of a practice, the planner adds short cues ("Feel this breath", "The shoulders", "Let it come, and let it go") so the longest silence is about 30 seconds to 2 minutes, depending on the practice. Users choose More, Balanced or Spacious guidance. Long sittings get a little more silence as they go, and sleep practices fall quiet towards the end so you can drift off.
 - **It keeps playing with the phone locked.** At play time the app joins bells, narration and silence into one continuous MP3 and plays it with lock-screen controls. The MP3s are encoded so any frame can follow any other (24 kHz mono, 64 kbit/s, no bit reservoir), which is what makes the joining exact.
 - The words are shown as captions while the voice speaks, and every script can be read in full.
